@@ -1,9 +1,7 @@
-// Copyright 2026 Naija Kitchen team
-// Licensed under the Apache License, Version 2.0 (see LICENSE)
-
 // Recipe queries. Pages import these instead of calling Prisma directly,
 // so the rules (like "only public recipes") live in one place.
 
+import type { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { totalMinutes, type IngredientLine } from "@/lib/format";
 
@@ -14,19 +12,55 @@ export type RecipeSummary = {
   tribeName: string;
   tribeSlug: string;
   authorUsername: string | null;
+  authorName: string;
   photoUrl: string | null;
   totalMinutes: number | null;
+  isPublic: boolean;
+  createdAt: Date;
 };
+
+// The columns a card needs, shared by every list of recipes
+export const SUMMARY_SELECT = {
+  id: true,
+  title: true,
+  prepMinutes: true,
+  cookMinutes: true,
+  isPublic: true,
+  createdAt: true,
+  tribe: { select: { name: true, slug: true } },
+  author: { select: { username: true, firstName: true, lastName: true } },
+  photos: {
+    orderBy: { position: "asc" },
+    take: 1,
+    select: { url: true },
+  },
+} satisfies Prisma.RecipeSelect;
 
 type SummaryRow = {
   id: string;
   title: string;
   prepMinutes: number | null;
   cookMinutes: number | null;
+  isPublic?: boolean;
+  createdAt?: Date;
   tribe: { name: string; slug: string };
-  author: { username: string | null };
+  author: {
+    username: string | null;
+    firstName?: string;
+    lastName?: string;
+  };
   photos: { url: string }[];
 };
+
+// "Amara Okafor", falling back to the username
+export function displayName(person: {
+  firstName?: string | null;
+  lastName?: string | null;
+  username?: string | null;
+}): string {
+  const name = [person.firstName, person.lastName].filter(Boolean).join(" ");
+  return name || person.username || "Naija Kitchen cook";
+}
 
 // Turns a database row into card data
 export function toSummary(row: SummaryRow): RecipeSummary {
@@ -36,32 +70,31 @@ export function toSummary(row: SummaryRow): RecipeSummary {
     tribeName: row.tribe.name,
     tribeSlug: row.tribe.slug,
     authorUsername: row.author.username,
+    authorName: displayName(row.author),
     photoUrl: row.photos[0]?.url ?? null,
     totalMinutes: totalMinutes(row.prepMinutes, row.cookMinutes),
+    isPublic: row.isPublic ?? true,
+    createdAt: row.createdAt ?? new Date(0),
   };
+}
+
+// Recipes matching a filter, newest first
+export async function getRecipeSummaries(
+  where: Prisma.RecipeWhereInput,
+  take?: number,
+): Promise<RecipeSummary[]> {
+  const rows = await prisma.recipe.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    select: SUMMARY_SELECT,
+    take,
+  });
+  return rows.map(toSummary);
 }
 
 // Every public recipe, newest first
 export async function getPublicRecipes(): Promise<RecipeSummary[]> {
-  const rows = await prisma.recipe.findMany({
-    where: { isPublic: true },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      title: true,
-      prepMinutes: true,
-      cookMinutes: true,
-      tribe: { select: { name: true, slug: true } },
-      author: { select: { username: true } },
-      photos: {
-        orderBy: { position: "asc" },
-        take: 1,
-        select: { url: true },
-      },
-    },
-  });
-
-  return rows.map(toSummary);
+  return getRecipeSummaries({ isPublic: true });
 }
 
 // Everything the recipe page shows

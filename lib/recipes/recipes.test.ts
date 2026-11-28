@@ -39,7 +39,7 @@ describe("toSummary", () => {
     expect(toSummary(row)).toEqual({
       id: "r1",
       title: "Suya",
-       tribeName: "Hausa",
+      tribeName: "Hausa",
       tribeSlug: "hausa",
       authorUsername: "naijakitchen",
       authorName: "naijakitchen",

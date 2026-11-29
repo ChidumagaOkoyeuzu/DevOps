@@ -7,6 +7,7 @@ import {
   canView,
   getPublicRecipes,
   getRecipeForViewer,
+  getRecipeSummaries,
   getRecipeTabTitle,
   toSummary,
 } from "./recipes";
@@ -41,9 +42,20 @@ describe("toSummary", () => {
       tribeName: "Hausa",
       tribeSlug: "hausa",
       authorUsername: "naijakitchen",
+      authorName: "naijakitchen",
       photoUrl: "/images/recipes/suya.jpg",
       totalMinutes: 90,
+      isPublic: true,
+      createdAt: new Date(0),
     });
+  });
+
+  it("shows the cook's full name when there is one", () => {
+    const named = {
+      ...row,
+      author: { username: "amara", firstName: "Amara", lastName: "Okafor" },
+    };
+    expect(toSummary(named).authorName).toBe("Amara Okafor");
   });
 
   it("copes with no photo", () => {
@@ -61,6 +73,16 @@ describe("getPublicRecipes", () => {
     expect(query.where).toEqual({ isPublic: true });
     expect(query.orderBy).toEqual({ createdAt: "desc" });
     expect(recipes).toEqual([toSummary(row)]);
+  });
+});
+
+describe("getRecipeSummaries", () => {
+  it("passes the filter and limit through", async () => {
+    db.recipe.findMany.mockResolvedValue([]);
+    await getRecipeSummaries({ tribe: { slug: "igbo" } }, 3);
+    const query = db.recipe.findMany.mock.calls[0][0];
+    expect(query.where).toEqual({ tribe: { slug: "igbo" } });
+    expect(query.take).toBe(3);
   });
 });
 

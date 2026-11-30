@@ -40,7 +40,7 @@ describe("getTribe", () => {
     expect(db.recipe.findMany.mock.calls[0][0].where).toEqual({
       isPublic: true,
       tribe: { slug: "igbo" },
-       });
+    });
   });
 });
 

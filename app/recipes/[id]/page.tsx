@@ -77,9 +77,14 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
         >
           {recipe.tribeName}
         </Link>
-
-        {!recipe.isPublic && <> · Private</>}
       </p>
+
+      {/* Only the author can ever get here for a private recipe */}
+      {!recipe.isPublic && (
+        <p className="mt-3 inline-block bg-footer px-3 py-1 text-xs font-semibold text-white">
+          Private: only you can see this
+        </p>
+      )}
 
       {/* Recipe description */}
       {recipe.description && (

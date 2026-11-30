@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getTribe } from "./kitchen";
+import { getTribe, getTribes } from "./kitchen";
 
 // A pretend database, so these tests never touch a real one
 const db = vi.hoisted(() => ({
@@ -41,5 +41,15 @@ describe("getTribe", () => {
       isPublic: true,
       tribe: { slug: "igbo" },
     });
+  });
+});
+
+describe("getTribes", () => {
+  it("lists tribes A to Z", async () => {
+    db.tribe.findMany.mockResolvedValue([
+      { slug: "efik-ibibio", name: "Efik & Ibibio" },
+    ]);
+    expect(await getTribes()).toHaveLength(1);
+    expect(db.tribe.findMany.mock.calls[0][0].orderBy).toEqual({ name: "asc" });
   });
 });

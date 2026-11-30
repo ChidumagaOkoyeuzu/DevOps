@@ -106,9 +106,10 @@ model Recipe {
   title       String
   description String?
   prepMinutes Int?
-  cookMinutes Int?
+ cookMinutes Int?
   servings    Int?
   isPublic    Boolean  @default(true)
+  dietary     String[] @default([]) // e.g. egg-free, nut-free (see lib/recipes/dietary.ts)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

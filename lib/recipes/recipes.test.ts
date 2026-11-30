@@ -115,6 +115,7 @@ describe("getRecipeForViewer", () => {
     tribe: { name: "Hausa", slug: "hausa" },
     author: { username: "amaracooks" },
     photos: [{ url: "/images/recipes/masa.jpg" }],
+    dietary: ["egg-free"],
     ingredients: [
       { quantity: "0.5", unit: "tsp", name: "salt" },
       { quantity: null, unit: null, name: "oil, for frying" },
@@ -148,6 +149,7 @@ describe("getRecipeForViewer", () => {
     ]);
 
     expect(result?.steps).toEqual(["Soak the rice", "Blend it"]);
+    expect(result?.dietary).toEqual(["egg-free"]);
   });
 });
 

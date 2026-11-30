@@ -1,5 +1,6 @@
 // Copyright 2026 Naija Kitchen team
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
+
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import Image from "next/image";
@@ -8,6 +9,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { formatIngredient, formatMinutes } from "@/lib/format";
+import { dietaryLabel } from "@/lib/recipes/dietary";
 import { getRecipeForViewer, getRecipeTabTitle } from "@/lib/recipes/recipes";
 import { getCurrentUser } from "@/lib/session";
 
@@ -31,8 +33,8 @@ export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
 async function Recipe({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await connection();
-  const viewer = await getCurrentUser();
 
+  const viewer = await getCurrentUser();
   const recipe = await getRecipeForViewer(id, viewer?.id ?? null);
 
   if (!recipe) notFound();
@@ -86,13 +88,26 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
           {facts.map((fact) => (
             <div key={fact.label}>
               <dt className="text-sm text-muted">{fact.label}</dt>
-
               <dd className="mt-1 font-semibold text-ink-strong">
                 {fact.value}
               </dd>
             </div>
           ))}
         </dl>
+      )}
+
+      {/* Dietary tags, e.g. Egg-free */}
+      {recipe.dietary.length > 0 && (
+        <ul aria-label="Dietary" className="mt-6 flex flex-wrap gap-2">
+          {recipe.dietary.map((tag) => (
+            <li
+              key={tag}
+              className="border border-line px-3 py-1 text-xs font-semibold"
+            >
+              {dietaryLabel(tag)}
+            </li>
+          ))}
+        </ul>
       )}
 
       {/* Main recipe photo */}
@@ -104,6 +119,7 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
             fill
             priority
             sizes="(min-width: 1024px) 1024px, 100vw"
+            unoptimized={mainPhoto.url.startsWith("/uploads/")}
             className="object-cover"
           />
         </div>

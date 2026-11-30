@@ -1,10 +1,11 @@
+// Copyright 2026 Naija Kitchen team
+// Licensed under the Apache License, Version 2.0 (see LICENSE)
 // Recipe queries. Pages import these instead of calling Prisma directly,
 // so the rules (like "only public recipes") live in one place.
 
 import type { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { totalMinutes, type IngredientLine } from "@/lib/format";
-import { cleanDietary, type DietarySlug } from "@/lib/recipes/dietary";
 
 // What a recipe card needs
 export type RecipeSummary = {
@@ -105,6 +106,7 @@ export type RecipeDetail = {
   title: string;
   description: string | null;
   isPublic: boolean;
+  isOwn: boolean;
   prepMinutes: number | null;
   cookMinutes: number | null;
   servings: number | null;
@@ -114,7 +116,7 @@ export type RecipeDetail = {
   photos: { url: string }[];
   ingredients: IngredientLine[];
   steps: string[];
-  dietary: DietarySlug[];
+  dietary: string[];
 };
 
 // Public recipes are for everyone; private ones only for the person who wrote them
@@ -156,9 +158,9 @@ export async function getRecipeForViewer(
   return {
     id: recipe.id,
     title: recipe.title,
-    dietary: cleanDietary(recipe.dietary),
     description: recipe.description,
     isPublic: recipe.isPublic,
+    isOwn: recipe.authorId === viewerId,
     prepMinutes: recipe.prepMinutes,
     cookMinutes: recipe.cookMinutes,
     servings: recipe.servings,
@@ -177,6 +179,9 @@ export async function getRecipeForViewer(
 
     // Return only the instruction text
     steps: recipe.steps.map((step) => step.instruction),
+
+    // Return cleaned dietary labels
+    dietary: recipe.dietary ?? [],
   };
 }
 

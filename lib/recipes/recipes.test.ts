@@ -150,6 +150,30 @@ describe("getRecipeForViewer", () => {
 
     expect(result?.steps).toEqual(["Soak the rice", "Blend it"]);
     expect(result?.dietary).toEqual(["egg-free"]);
+    expect(result?.isOwn).toBe(true);
+  });
+});
+
+describe("getRecipeForViewer for someone else", () => {
+  it("marks a public recipe as not theirs", async () => {
+    db.recipe.findUnique.mockResolvedValue({
+      id: "r2",
+      title: "Suya",
+      description: null,
+      isPublic: true,
+      authorId: "amara",
+      prepMinutes: null,
+      cookMinutes: null,
+      servings: null,
+      tribe: { name: "Hausa", slug: "hausa" },
+      author: { username: "amara" },
+      photos: [],
+      dietary: [],
+      ingredients: [],
+      steps: [],
+    });
+    expect((await getRecipeForViewer("r2", "chidi"))?.isOwn).toBe(false);
+    expect((await getRecipeForViewer("r2", null))?.isOwn).toBe(false);
   });
 });
 

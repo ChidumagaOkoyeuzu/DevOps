@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getTribe, getTribes } from "./kitchen";
+import { getRecipeForEdit, getTribe, getTribes } from "./kitchen";
 
 // A pretend database, so these tests never touch a real one
 const db = vi.hoisted(() => ({
@@ -51,5 +51,41 @@ describe("getTribes", () => {
     ]);
     expect(await getTribes()).toHaveLength(1);
     expect(db.tribe.findMany.mock.calls[0][0].orderBy).toEqual({ name: "asc" });
+  });
+});
+
+describe("getRecipeForEdit", () => {
+  const recipe = {
+    id: "r1",
+    authorId: "u1",
+    title: "Suya",
+    description: null,
+    prepMinutes: 10,
+    cookMinutes: 20,
+    servings: 2,
+    isPublic: true,
+    dietary: [],
+    tribe: { slug: "hausa" },
+    photos: [{ url: "/s.jpg" }],
+    ingredients: [{ name: "beef", quantity: "0.5", unit: "kg" }],
+    steps: [{ instruction: "Grill it" }],
+  };
+
+  it("only lets the author edit", async () => {
+    db.recipe.findUnique.mockResolvedValue(recipe);
+    expect(await getRecipeForEdit("r1", "someone-else")).toBeNull();
+    db.recipe.findUnique.mockResolvedValue(null);
+    expect(await getRecipeForEdit("missing", "u1")).toBeNull();
+  });
+
+  it("returns the form values", async () => {
+    db.recipe.findUnique.mockResolvedValue(recipe);
+    expect(await getRecipeForEdit("r1", "u1")).toMatchObject({
+      description: "",
+      tribeSlug: "hausa",
+      ingredients: [{ name: "beef", quantity: 0.5, unit: "kg" }],
+      steps: ["Grill it"],
+      photos: ["/s.jpg"],
+    });
   });
 });

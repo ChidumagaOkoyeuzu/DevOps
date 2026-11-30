@@ -15,7 +15,12 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(logIn);
 }
 
-// Pages that need a login (built in Sprint 2)
+// Pages that need a login
 export const config = {
-  matcher: ["/kitchen/:path*", "/account/:path*", "/recipes/new"],
+  matcher: [
+    "/kitchen/:path*",
+    "/account/:path*",
+    "/recipes/new",
+    "/recipes/:id/edit",
+  ],
 };

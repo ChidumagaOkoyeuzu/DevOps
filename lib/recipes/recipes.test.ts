@@ -153,10 +153,31 @@ describe("getRecipeForViewer", () => {
   });
 });
 
+describe("getRecipeForViewer for someone else", () => {
+  it("marks a public recipe as not theirs", async () => {
+    db.recipe.findUnique.mockResolvedValue({
+      id: "r2",
+      title: "Suya",
+      description: null,
+      isPublic: true,
+      authorId: "amara",
+      prepMinutes: null,
+      cookMinutes: null,
+      servings: null,
+      tribe: { name: "Hausa", slug: "hausa" },
+      author: { username: "amara" },
+      photos: [],
+      ingredients: [],
+      steps: [],
+    });
+    expect((await getRecipeForViewer("r2", "chidi"))?.isOwn).toBe(false);
+    expect((await getRecipeForViewer("r2", null))?.isOwn).toBe(false);
+  });
+});
+
 describe("getRecipeTabTitle", () => {
   it("shows the name of public recipes only", async () => {
-    db.recipe.findUnique.mockResolvedValueOnce({
-      title: "Suya",
+    db.recipe.findUnique.mockResolvedValueOnce({      title: "Suya",
       isPublic: true,
     });
 

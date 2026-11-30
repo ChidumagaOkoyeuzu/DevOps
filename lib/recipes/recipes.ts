@@ -1,3 +1,4 @@
+
 // Recipe queries. Pages import these instead of calling Prisma directly,
 // so the rules (like "only public recipes") live in one place.
 
@@ -105,6 +106,7 @@ export type RecipeDetail = {
   title: string;
   description: string | null;
   isPublic: boolean;
+  isOwn: boolean;
   prepMinutes: number | null;
   cookMinutes: number | null;
   servings: number | null;
@@ -156,9 +158,9 @@ export async function getRecipeForViewer(
   return {
     id: recipe.id,
     title: recipe.title,
-    dietary: cleanDietary(recipe.dietary),
     description: recipe.description,
     isPublic: recipe.isPublic,
+    isOwn: recipe.authorId === viewerId,
     prepMinutes: recipe.prepMinutes,
     cookMinutes: recipe.cookMinutes,
     servings: recipe.servings,
@@ -177,6 +179,9 @@ export async function getRecipeForViewer(
 
     // Return only the instruction text
     steps: recipe.steps.map((step) => step.instruction),
+
+    // Return cleaned dietary labels
+    dietary: cleanDietary(recipe.dietary),
   };
 }
 

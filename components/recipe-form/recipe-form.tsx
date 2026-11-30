@@ -472,7 +472,7 @@ export function RecipeForm({
         <ErrorText id="photos-error" error={errors.photos} />
       </fieldset>
 
-      {/* Dietary */}
+      {/* Dietary and who can see it */}
       <fieldset className="flex flex-col gap-3">
         <legend className="font-heading text-2xl font-bold text-ink-strong">
           Dietary
@@ -491,6 +491,36 @@ export function RecipeForm({
             </label>
           ))}
         </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="font-heading text-2xl font-bold text-ink-strong">
+          Who can see it
+        </legend>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="radio"
+            name="visibility"
+            value="public"
+            defaultChecked={recipe?.isPublic ?? true}
+            className="mt-0.5 size-5 accent-primary"
+          />
+          <span>
+            <strong>Public</strong>: anyone can find and cook it
+          </span>
+        </label>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="radio"
+            name="visibility"
+            value="private"
+            defaultChecked={recipe ? !recipe.isPublic : false}
+            className="mt-0.5 size-5 accent-primary"
+          />
+          <span>
+            <strong>Private</strong>: only you can see it, in My kitchen
+          </span>
+        </label>
       </fieldset>
 
       <button

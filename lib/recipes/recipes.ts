@@ -4,6 +4,7 @@
 import type { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { totalMinutes, type IngredientLine } from "@/lib/format";
+import { cleanDietary, type DietarySlug } from "@/lib/recipes/dietary";
 
 // What a recipe card needs
 export type RecipeSummary = {
@@ -89,6 +90,7 @@ export async function getRecipeSummaries(
     select: SUMMARY_SELECT,
     take,
   });
+
   return rows.map(toSummary);
 }
 
@@ -112,6 +114,7 @@ export type RecipeDetail = {
   photos: { url: string }[];
   ingredients: IngredientLine[];
   steps: string[];
+  dietary: DietarySlug[];
 };
 
 // Public recipes are for everyone; private ones only for the person who wrote them
@@ -153,6 +156,7 @@ export async function getRecipeForViewer(
   return {
     id: recipe.id,
     title: recipe.title,
+    dietary: cleanDietary(recipe.dietary),
     description: recipe.description,
     isPublic: recipe.isPublic,
     prepMinutes: recipe.prepMinutes,

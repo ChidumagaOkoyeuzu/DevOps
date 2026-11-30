@@ -91,4 +91,10 @@ describe("parseRecipeForm", () => {
     );
     expect(errors.description).toBeDefined();
   });
+
+  it("is public unless Private is chosen", () => {
+    const publicForm = good.filter(([name]) => name !== "visibility");
+    expect(parseRecipeForm(form(publicForm)).input.isPublic).toBe(true);
+    expect(parseRecipeForm(form(good)).input.isPublic).toBe(false);
+  });
 });

@@ -150,6 +150,7 @@ describe("getRecipeForViewer", () => {
 
     expect(result?.steps).toEqual(["Soak the rice", "Blend it"]);
     expect(result?.dietary).toEqual(["egg-free"]);
+    expect(result?.isOwn).toBe(true);
   });
 });
 
@@ -167,6 +168,7 @@ describe("getRecipeForViewer for someone else", () => {
       tribe: { name: "Hausa", slug: "hausa" },
       author: { username: "amara" },
       photos: [],
+      dietary: [],
       ingredients: [],
       steps: [],
     });
@@ -177,7 +179,8 @@ describe("getRecipeForViewer for someone else", () => {
 
 describe("getRecipeTabTitle", () => {
   it("shows the name of public recipes only", async () => {
-    db.recipe.findUnique.mockResolvedValueOnce({      title: "Suya",
+    db.recipe.findUnique.mockResolvedValueOnce({
+      title: "Suya",
       isPublic: true,
     });
 

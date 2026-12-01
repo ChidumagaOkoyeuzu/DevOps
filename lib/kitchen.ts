@@ -5,6 +5,7 @@
 
 import { type IngredientLine } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import { DIETARY_TAGS } from "@/lib/recipes/dietary";
 import { getRecipeSummaries } from "@/lib/recipes/recipes";
 
 export type TribeOption = { slug: string; name: string };
@@ -83,4 +84,54 @@ export async function getRecipeForEdit(
     steps: recipe.steps.map((step) => step.instruction),
     photos: recipe.photos.map((photo) => photo.url),
   };
+}
+
+export type TribeCollection = TribeOption & {
+  recipeCount: number;
+  photoUrl: string | null;
+};
+
+// Each tribe with how many public recipes it has and one photo, for the home page.
+// `avoid` skips photos already shown elsewhere on the page (e.g. the banner).
+export async function getTribeCollections(
+  avoid: string[] = [],
+): Promise<TribeCollection[]> {
+  const tribes = await prisma.tribe.findMany({
+    orderBy: { name: "asc" },
+    select: {
+      slug: true,
+      name: true,
+      _count: { select: { recipes: { where: { isPublic: true } } } },
+      recipes: {
+        where: { isPublic: true, photos: { some: {} } },
+        orderBy: { createdAt: "asc" },
+        select: { photos: { orderBy: { position: "asc" }, take: 1 } },
+      },
+    },
+  });
+  return tribes.map((tribe) => {
+    const photos = tribe.recipes.flatMap((recipe) =>
+      recipe.photos.map((photo) => photo.url),
+    );
+    return {
+      slug: tribe.slug,
+      name: tribe.name,
+      recipeCount: tribe._count.recipes,
+      // The first photo not used elsewhere, or the first one if they all are
+      photoUrl: photos.find((url) => !avoid.includes(url)) ?? photos[0] ?? null,
+    };
+  });
+}
+
+// The dietary tags at least one public recipe has, so the filter never
+// offers a choice that would show no recipes
+export async function getUsedDietaryTags(): Promise<string[]> {
+  const rows = await prisma.recipe.findMany({
+    where: { isPublic: true },
+    select: { dietary: true },
+  });
+  const used = new Set(rows.flatMap((row) => row.dietary));
+  return DIETARY_TAGS.map((tag) => tag.slug as string).filter((slug) =>
+    used.has(slug),
+  );
 }

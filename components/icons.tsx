@@ -33,6 +33,14 @@ export function SearchIcon({ className }: IconProps) {
   );
 }
 
+export function FilterIcon({ className }: IconProps) {
+  return (
+    <svg {...base} width={18} height={18} className={className}>
+      <path d="M4 6h16M7 12h10M10 18h4" />
+    </svg>
+  );
+}
+
 export function MoonIcon({ className }: IconProps) {
   return (
     <svg {...base} className={className}>

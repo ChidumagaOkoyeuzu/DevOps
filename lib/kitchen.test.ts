@@ -2,7 +2,13 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getRecipeForEdit, getTribe, getTribes } from "./kitchen";
+import {
+  getRecipeForEdit,
+  getTribe,
+  getTribeCollections,
+  getTribes,
+  getUsedDietaryTags,
+} from "./kitchen";
 
 // A pretend database, so these tests never touch a real one
 const db = vi.hoisted(() => ({
@@ -90,6 +96,7 @@ describe("getRecipeForEdit", () => {
   });
 });
 
+
 describe("getTribeCollections", () => {
   it("builds the home page collections", async () => {
     db.tribe.findMany.mockResolvedValue([
@@ -136,5 +143,24 @@ describe("getTribeCollections avoiding a photo", () => {
     ]);
     const [yoruba] = await getTribeCollections(["/jollof.jpg"]);
     expect(yoruba.photoUrl).toBe("/jollof.jpg");
+  });
+});
+
+describe("getUsedDietaryTags", () => {
+  it("lists only tags that public recipes have, in the standard order", async () => {
+    db.recipe.findMany.mockResolvedValue([
+      { dietary: ["nut-free", "vegetarian"] },
+      { dietary: ["nut-free"] },
+      { dietary: [] },
+    ]);
+    expect(await getUsedDietaryTags()).toEqual(["vegetarian", "nut-free"]);
+    expect(db.recipe.findMany.mock.calls[0][0].where).toEqual({
+      isPublic: true,
+    });
+  });
+
+  it("is empty when no recipe has a tag", async () => {
+    db.recipe.findMany.mockResolvedValue([{ dietary: [] }]);
+    expect(await getUsedDietaryTags()).toEqual([]);
   });
 });

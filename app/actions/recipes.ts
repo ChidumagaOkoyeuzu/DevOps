@@ -3,7 +3,7 @@
 
 "use server";
 
-// Create and edit your own recipes
+// Create, edit and delete your own recipes
 
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -27,41 +27,57 @@ export async function saveRecipe(
   const user = await requireUser(
     recipeId ? `/recipes/${recipeId}/edit` : "/recipes/new",
   );
+
   const { input, errors } = parseRecipeForm(formData);
 
   const tribe = input.tribeSlug
     ? await prisma.tribe.findUnique({ where: { slug: input.tribeSlug } })
     : null;
-  if (input.tribeSlug && !tribe) errors.tribe = "Choose a tribe from the list";
+
+  if (input.tribeSlug && !tribe) {
+    errors.tribe = "Choose a tribe from the list";
+  }
 
   // Photos already on the recipe that the person kept, then new uploads
   const existing = recipeId
     ? await prisma.recipe.findUnique({
         where: { id: recipeId },
-        select: { authorId: true, photos: { orderBy: { position: "asc" } } },
+        select: {
+          authorId: true,
+          photos: { orderBy: { position: "asc" } },
+        },
       })
     : null;
+
   if (recipeId && (!existing || existing.authorId !== user.id)) {
     throw new Error("You can only edit your own recipes");
   }
+
   const keep = new Set(formData.getAll("keepPhoto").map(String));
+
   const kept = (existing?.photos ?? [])
     .map((photo) => photo.url)
     .filter((url) => keep.has(url));
+
   const uploads = formData.getAll("photos").filter(hasFile);
+
   for (const file of uploads) {
     const problem = checkImage(file);
     if (problem) errors.photos = problem;
   }
+
   if (kept.length + uploads.length > MAX_RECIPE_PHOTOS) {
     errors.photos = `Up to ${MAX_RECIPE_PHOTOS} photos`;
   }
 
-  if (Object.keys(errors).length > 0 || !tribe) return { errors };
+  if (Object.keys(errors).length > 0 || !tribe) {
+    return { errors };
+  }
 
   const newUrls = await Promise.all(
     uploads.map((file) => saveImage(file, "recipes")),
   );
+
   const photoUrls = [...kept, ...newUrls];
 
   const data = {
@@ -74,6 +90,7 @@ export async function saveRecipe(
     dietary: input.dietary,
     tribe: { connect: { id: tribe.id } },
   };
+
   // Lists are replaced in full, so the order on the form is the order saved
   const lists = {
     photos: {
@@ -94,6 +111,7 @@ export async function saveRecipe(
   };
 
   let id = recipeId;
+
   if (recipeId) {
     await prisma.$transaction([
       prisma.photo.deleteMany({ where: { recipeId } }),
@@ -106,10 +124,40 @@ export async function saveRecipe(
     ]);
   } else {
     const created = await prisma.recipe.create({
-      data: { ...data, ...lists, author: { connect: { id: user.id } } },
+      data: {
+        ...data,
+        ...lists,
+        author: { connect: { id: user.id } },
+      },
       select: { id: true },
     });
+
     id = created.id;
   }
+
   redirect(`/recipes/${id}`);
+}
+
+// Delete a recipe only if it belongs to the logged-in user
+export async function deleteRecipe(recipeId: string): Promise<never> {
+  const user = await requireUser(`/recipes/${recipeId}`);
+
+  const recipe = await prisma.recipe.findUnique({
+    where: { id: recipeId },
+    select: { authorId: true },
+  });
+
+  if (!recipe) {
+    throw new Error("Recipe not found");
+  }
+
+  if (recipe.authorId !== user.id) {
+    throw new Error("You can only delete your own recipes");
+  }
+
+  await prisma.recipe.delete({
+    where: { id: recipeId },
+  });
+
+  redirect("/kitchen");
 }

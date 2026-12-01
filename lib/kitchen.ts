@@ -33,7 +33,7 @@ export async function getTribe(slug: string) {
   return { ...tribe, recipes };
 }
 
-// What the recipe form starts with when editing (the Edit / delete card fills it in)
+// What the recipe form starts with when editing
 export type RecipeFormDefaults = {
   id: string;
   title: string;
@@ -48,3 +48,39 @@ export type RecipeFormDefaults = {
   steps: string[];
   photos: string[];
 };
+
+// A recipe ready to edit, or null if it's not this person's
+export async function getRecipeForEdit(
+  id: string,
+  userId: string,
+): Promise<RecipeFormDefaults | null> {
+  const recipe = await prisma.recipe.findUnique({
+    where: { id },
+    include: {
+      tribe: { select: { slug: true } },
+      photos: { orderBy: { position: "asc" } },
+      ingredients: { orderBy: { position: "asc" } },
+      steps: { orderBy: { position: "asc" } },
+    },
+  });
+  if (!recipe || recipe.authorId !== userId) return null;
+  return {
+    id: recipe.id,
+    title: recipe.title,
+    description: recipe.description ?? "",
+    tribeSlug: recipe.tribe.slug,
+    prepMinutes: recipe.prepMinutes,
+    cookMinutes: recipe.cookMinutes,
+    servings: recipe.servings,
+    isPublic: recipe.isPublic,
+    dietary: recipe.dietary,
+    ingredients: recipe.ingredients.map((ingredient) => ({
+      name: ingredient.name,
+      quantity:
+        ingredient.quantity === null ? null : Number(ingredient.quantity),
+      unit: ingredient.unit,
+    })),
+    steps: recipe.steps.map((step) => step.instruction),
+    photos: recipe.photos.map((photo) => photo.url),
+  };
+}

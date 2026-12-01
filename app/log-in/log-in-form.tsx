@@ -4,7 +4,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { friendlyMessage } from "@/lib/auth-errors";
@@ -73,7 +73,6 @@ function Field({
 }
 
 export function LogInForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -106,8 +105,10 @@ export function LogInForm() {
       setFormError(friendlyMessage(error));
       return;
     }
-    router.push(safeNextPath(searchParams.get("next")));
-    router.refresh(); // so the header shows the account menu
+    // A full page load, not router.push: the app may have pre-loaded the next
+    // page while logged out (e.g. My kitchen from the footer) and would reuse
+    // that "go to log in" answer, sending people back here
+    window.location.assign(safeNextPath(searchParams.get("next")));
   }
 
   return (

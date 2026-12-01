@@ -1,249 +1,210 @@
 // Copyright 2026 Naija Kitchen team
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
-import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Breadcrumbs } from "@/components/breadcrumbs";
-import { AutoSubmitForm } from "@/components/auto-submit-form";
-import { FilterIcon, SearchIcon } from "@/components/icons";
-import { Pagination } from "@/components/pagination";
-import { RecipeGrid, RecipeGridSkeleton } from "@/components/recipe-card";
-import { getTribes, getUsedDietaryTags } from "@/lib/kitchen";
-import {
-  browseHref,
-  COOK_TIMES,
-  parseBrowseParams,
-  searchRecipes,
-  SORT_OPTIONS,
-} from "@/lib/recipes/browse";
+import { RecipeGridSkeleton } from "@/components/recipe-card";
+import { SearchBox } from "@/components/search-box";
+import { COOK_TIMES } from "@/lib/recipes/browse";
 import { DIETARY_TAGS } from "@/lib/recipes/dietary";
+import { getTribeCollections } from "@/lib/kitchen";
 
-export const metadata: Metadata = { title: "All recipes" };
+// One dropdown in the menu under the big logo
+function MenuDropdown({
+  label,
+  links,
+}: {
+  label: string;
+  links: { href: string; label: string }[];
+}) {
+  return (
+    <details className="relative">
+      <summary className="flex cursor-pointer list-none items-center gap-1 hover:underline">
+        {label}
+        <span aria-hidden="true" className="text-brand">
+          ▾
+        </span>
+      </summary>
+      <ul className="absolute left-0 z-10 mt-2 w-48 border border-line bg-surface p-2 text-left shadow-lg">
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className="block px-3 py-2 hover:bg-line">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
-export default function RecipesPage({ searchParams }: PageProps<"/recipes">) {
+const TRIBE_LINKS = [
+  { href: "/tribes/yoruba", label: "Yoruba" },
+  { href: "/tribes/igbo", label: "Igbo" },
+  { href: "/tribes/hausa", label: "Hausa" },
+  { href: "/tribes/efik-ibibio", label: "Efik & Ibibio" },
+];
+
+export default function HomePage() {
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10">
-      <Breadcrumbs
-        items={[{ label: "Home", href: "/" }, { label: "Recipes" }]}
-      />
-      <h1 className="mt-6 text-4xl text-ink-strong">All recipes</h1>
-      <p className="mt-2 text-sm text-muted">
-        Nigerian home cooking shared by our community.
-      </p>
-      {/* The filters and list depend on the address, so they stream in */}
-      <Suspense fallback={<RecipeGridSkeleton />}>
-        <Results searchParams={searchParams} />
-      </Suspense>
+      {/* Big logo, menu and search, as in the Figma home page */}
+      <div className="flex flex-col items-center gap-6 text-center">
+        <p className="font-heading text-5xl text-ink-strong sm:text-6xl">
+          <span className="font-bold text-brand">naija</span>KITCHEN
+        </p>
+        <nav aria-label="Recipe menu" className="text-sm">
+          <ul className="flex flex-wrap justify-center gap-6">
+            <li>
+              <MenuDropdown label="Tribe" links={TRIBE_LINKS} />
+            </li>
+            <li>
+              <MenuDropdown
+                label="Dietary"
+                links={DIETARY_TAGS.map((tag) => ({
+                  href: `/recipes?dietary=${tag.slug}`,
+                  label: tag.label,
+                }))}
+              />
+            </li>
+            <li>
+              <MenuDropdown
+                label="Cook time"
+                links={COOK_TIMES.map((time) => ({
+                  href: `/recipes?time=${time.value}`,
+                  label: time.label,
+                }))}
+              />
+            </li>
+          </ul>
+        </nav>
+        <div className="w-full max-w-md">
+          <SearchBox showLabel />
+        </div>
+      </div>
+
+      {/* Recipe inspiration banner */}
+      <section className="relative mt-10 overflow-hidden">
+        <div className="relative aspect-[16/9] w-full bg-line sm:aspect-[2/1]">
+          <Image
+            src="/images/jollof-banner.jpg"
+            alt="A pan of jollof rice with goat meat"
+            fill
+            priority
+            sizes="(min-width: 1024px) 1024px, 100vw"
+            className="object-cover"
+          />
+        </div>
+        <div className="bg-footer p-6 text-white sm:absolute sm:bottom-6 sm:left-6 sm:max-w-md sm:bg-black/80">
+          <h1 className="text-2xl">Recipe inspiration</h1>
+          <p className="mt-2 text-sm text-white/90">
+            From classics to modern twists and spins on these classics, whether
+            it&apos;s your first time in the kitchen or you&apos;re an OG,
+            we&apos;ve got just the recipe for you.
+          </p>
+        </div>
+      </section>
+
+      {/* Collections: three small tiles, then two big ones (Figma mosaic) */}
+      <section aria-labelledby="collections-heading" className="mt-12">
+        <h2 id="collections-heading" className="text-2xl text-ink-strong">
+          Most popular recipe collections this week
+        </h2>
+        <Suspense fallback={<RecipeGridSkeleton count={3} />}>
+          <Collections />
+        </Suspense>
+      </section>
     </main>
   );
 }
 
-async function Results({
-  searchParams,
-}: {
-  searchParams: PageProps<"/recipes">["searchParams"];
-}) {
-  await connection();
-  const filters = parseBrowseParams(await searchParams);
-  const [result, tribes, usedDietary] = await Promise.all([
-    searchRecipes(filters),
-    getTribes(),
-    getUsedDietaryTags(),
-  ]);
-  const tribeOptions = tribes.map((tribe) => ({
-    value: tribe.slug,
-    label: tribe.name,
-  }));
-  // Only tags some recipe actually has (plus the one picked, if any)
-  const dietaryOptions = DIETARY_TAGS.filter(
-    (tag) => usedDietary.includes(tag.slug) || tag.slug === filters.dietary,
-  ).map((tag) => ({ value: tag.slug as string, label: tag.label as string }));
-  const groups = [
-    // No recipe has a dietary tag yet: leave the Dietary row out
-    ...(dietaryOptions.length > 0
-      ? [
-          {
-            name: "dietary",
-            label: "Dietary",
-            value: filters.dietary ?? "",
-            options: dietaryOptions,
-          },
-        ]
-      : []),
-    {
-      name: "time",
-      label: "Cook time",
-      value: filters.time ?? "",
-      options: [...COOK_TIMES],
-    },
-    {
-      name: "tribe",
-      label: "Tribe",
-      value: filters.tribe ?? "",
-      options: tribeOptions,
-    },
-  ];
-  // Each filter in use, so it can be shown and removed
-  const labelOf = (
-    options: { value: string; label: string }[],
-    value: string | null,
-  ) => options.find((option) => option.value === value)?.label;
-  const active: { key: string; label: string; href: string }[] = [];
-  const dietaryLabel = labelOf(dietaryOptions, filters.dietary);
-  const timeLabel = labelOf([...COOK_TIMES], filters.time);
-  const tribeLabel = labelOf(tribeOptions, filters.tribe);
-  if (dietaryLabel) {
-    active.push({
-      key: "dietary",
-      label: dietaryLabel,
-      href: browseHref(filters, { dietary: null }),
-    });
-  }
-  if (timeLabel) {
-    active.push({
-      key: "time",
-      label: timeLabel,
-      href: browseHref(filters, { time: null }),
-    });
-  }
-  if (tribeLabel) {
-    active.push({
-      key: "tribe",
-      label: tribeLabel,
-      href: browseHref(filters, { tribe: null }),
-    });
-  }
+type CollectionCard = {
+  href: string;
+  title: string;
+  photoUrl: string | null;
+  badge?: string;
+  dark?: boolean;
+};
 
+// One collection tile. Big tiles sit two to a row, like the Figma home page.
+function Collection({ card, big }: { card: CollectionCard; big: boolean }) {
   return (
-    <>
-      <AutoSubmitForm action="/recipes" className="mt-8">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Search */}
-          <div className="relative min-w-60 flex-1 sm:max-w-md">
-            <label htmlFor="q" className="sr-only">
-              Search recipes or ingredients
-            </label>
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <input
-              id="q"
-              name="q"
-              type="search"
-              defaultValue={filters.q}
-              placeholder="Search recipes or ingredients"
-              className="h-11 w-full border border-field bg-surface pl-9 pr-3 text-sm placeholder:text-muted"
-            />
-          </div>
-
-          {/* One Filters button; the choices open in a panel */}
-          <details className="relative">
-            <summary className="flex h-11 cursor-pointer list-none items-center gap-2 border border-field bg-surface px-4 text-sm font-semibold text-ink-strong [&::-webkit-details-marker]:hidden">
-              <FilterIcon />
-              Filters
-              {active.length > 0 && (
-                <span className="inline-flex size-5 items-center justify-center bg-primary text-xs text-on-primary">
-                  {active.length}
-                </span>
-              )}
-            </summary>
-            <div className="absolute left-0 z-20 mt-2 flex w-[min(90vw,34rem)] flex-col gap-5 border border-line bg-surface p-5 shadow-lg">
-              {groups.map((group) => (
-                <fieldset key={group.name}>
-                  <legend className="text-xs font-semibold uppercase tracking-wide text-muted">
-                    {group.label}
-                  </legend>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {[{ value: "", label: "Any" }, ...group.options].map(
-                      (option) => (
-                        <label key={option.value} className="cursor-pointer">
-                          <input
-                            type="radio"
-                            name={group.name}
-                            value={option.value}
-                            defaultChecked={group.value === option.value}
-                            className="peer sr-only"
-                          />
-                          <span className="inline-flex h-9 items-center border border-field px-3 text-sm peer-checked:border-primary peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-2 peer-focus-visible:outline-brand">
-                            {option.label}
-                          </span>
-                        </label>
-                      ),
-                    )}
-                  </div>
-                </fieldset>
-              ))}
-              <noscript>
-                <button
-                  type="submit"
-                  className="h-10 bg-primary px-4 text-sm font-semibold text-on-primary"
-                >
-                  Apply filters
-                </button>
-              </noscript>
-            </div>
-          </details>
-
-          {/* Sort, kept quiet on the right */}
-          <label className="ml-auto flex items-center gap-1 text-sm text-muted">
-            Sort:
-            <select
-              name="sort"
-              defaultValue={filters.sort}
-              className="h-11 cursor-pointer bg-transparent pr-1 font-semibold text-ink-strong"
-            >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </AutoSubmitForm>
-
-      {/* Count, and the filters in use as chips you can remove */}
-      <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-muted">
-        <p aria-live="polite" className="mr-2">
-          {result.total} {result.total === 1 ? "recipe" : "recipes"}
-          {filters.q && <> for “{filters.q}”</>}
-        </p>
-        {active.map((chip) => (
-          <Link
-            key={chip.key}
-            href={chip.href}
-            aria-label={`Remove filter: ${chip.label}`}
-            className="inline-flex h-7 items-center gap-1 border border-line bg-surface px-2 text-ink-strong hover:border-primary"
-          >
-            {chip.label}
-            <span aria-hidden="true">×</span>
-          </Link>
-        ))}
-        {active.length > 1 && (
-          <Link href="/recipes" className="ml-1 text-brand underline">
-            Clear all
-          </Link>
+    <Link
+      href={card.href}
+      className={`group flex h-full flex-col overflow-hidden border border-line ${card.dark ? "bg-footer text-white" : "bg-surface text-ink-strong"}`}
+    >
+      <div
+        className={`relative bg-line ${big ? "aspect-[16/10]" : "aspect-[4/3]"}`}
+      >
+        {card.photoUrl && (
+          <Image
+            src={card.photoUrl}
+            alt=""
+            fill
+            sizes={
+              big
+                ? "(min-width: 1024px) 50vw, 100vw"
+                : "(min-width: 1024px) 33vw, 50vw"
+            }
+            className="object-cover"
+          />
+        )}
+        {card.badge && (
+          <span className="absolute right-3 top-3 bg-premium px-3 py-1 text-xs font-bold text-black">
+            {card.badge}
+          </span>
         )}
       </div>
+      <p
+        className={`font-heading font-semibold group-hover:underline ${big ? "p-5 text-lg" : "p-4"}`}
+      >
+        {card.title}
+      </p>
+    </Link>
+  );
+}
 
-      <RecipeGrid
-        recipes={result.items}
-        empty={
-          <p>
-            No recipes match that yet.{" "}
-            <Link href="/recipes/new" className="text-brand underline">
-              Share one
-            </Link>
-            ?
-          </p>
-        }
-      />
-
-      <Pagination
-        page={result.page}
-        pageCount={result.pageCount}
-        hrefFor={(page) => browseHref(filters, { page })}
-      />
-    </>
+async function Collections() {
+  await connection(); // read the database on each visit, not at build time
+  // Party jollof rice's photo is the banner's, so the Yoruba tile picks another dish
+  const tribes = await getTribeCollections([
+    "/images/recipes/party-jollof-rice.jpg",
+  ]);
+  const cards: CollectionCard[] = [
+    {
+      href: "/recipes?sort=newest",
+      title: "Just landed: the newest recipes from our cooks",
+      photoUrl: "/images/premium-dishes.jpg",
+      badge: "New",
+      dark: true,
+    },
+    ...tribes.map((tribe) => ({
+      href: `/tribes/${tribe.slug}`,
+      title: `${tribe.name} recipes`,
+      photoUrl: tribe.photoUrl,
+    })),
+  ];
+  // Three small tiles, then the last two as big tiles: the Figma mosaic
+  const bigFrom = Math.max(0, cards.length - 2);
+  return (
+    <ul className="mt-6 grid grid-cols-2 gap-6 lg:grid-cols-6">
+      {cards.map((card, index) => {
+        const big = index >= bigFrom;
+        return (
+          <li
+            key={card.href}
+            className={
+              big
+                ? "col-span-2 lg:col-span-3"
+                : "col-span-2 sm:col-span-1 lg:col-span-2"
+            }
+          >
+            <Collection card={card} big={big} />
+          </li>
+        );
+      })}
+    </ul>
   );
 }

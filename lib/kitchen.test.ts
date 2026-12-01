@@ -96,7 +96,6 @@ describe("getRecipeForEdit", () => {
   });
 });
 
-
 describe("getTribeCollections", () => {
   it("builds the home page collections", async () => {
     db.tribe.findMany.mockResolvedValue([

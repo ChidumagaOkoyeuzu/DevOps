@@ -2,12 +2,18 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getRecipeForEdit, getTribe, getTribes } from "./kitchen";
+import {
+  getProfileById,
+  getRecipeForEdit,
+  getTribe,
+  getTribes,
+} from "./kitchen";
 
 // A pretend database, so these tests never touch a real one
 const db = vi.hoisted(() => ({
   tribe: { findMany: vi.fn(), findUnique: vi.fn() },
   recipe: { findMany: vi.fn(), findUnique: vi.fn() },
+  user: { findUnique: vi.fn() },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
@@ -87,5 +93,29 @@ describe("getRecipeForEdit", () => {
       steps: ["Grill it"],
       photos: ["/s.jpg"],
     });
+  });
+});
+
+const user = {
+  id: "u1",
+  firstName: "Amara",
+  lastName: "Okafor",
+  username: "amara",
+  bio: null,
+  image: null,
+  theme: "dark",
+  units: "imperial",
+};
+
+describe("getProfileById", () => {
+  it("returns a profile with preferences", async () => {
+    db.user.findUnique.mockResolvedValue(user);
+    expect(await getProfileById("u1")).toMatchObject({
+      name: "Amara Okafor",
+      units: "imperial",
+      theme: "dark",
+    });
+    db.user.findUnique.mockResolvedValue(null);
+    expect(await getProfileById("missing")).toBeNull();
   });
 });

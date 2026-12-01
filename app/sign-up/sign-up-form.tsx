@@ -9,6 +9,7 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { friendlyMessage } from "@/lib/auth-errors";
 import {
+  signUpBody,
   validateSignUp,
   type SignUpErrors,
   type SignUpInput,
@@ -102,14 +103,9 @@ export function SignUpForm() {
     if (Object.keys(fieldErrors).length > 0) return; // show errors, don't send
 
     setSubmitting(true);
-    const { error } = await authClient.signUp.email({
-      name: values.firstName, // stored in firstName
-      lastName: values.lastName,
-      username: values.username,
-      email: values.email.trim(),
-      password: values.password,
-      marketingEmails,
-    });
+    const { error } = await authClient.signUp.email(
+      signUpBody(values, marketingEmails),
+    );
     setSubmitting(false);
 
     if (error) {

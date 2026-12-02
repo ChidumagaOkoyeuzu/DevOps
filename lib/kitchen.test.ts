@@ -7,6 +7,7 @@ import {
   getRecipeForEdit,
   getTribe,
   getTribes,
+  getUsedDietaryTags,
 } from "./kitchen";
 
 // A pretend database, so these tests never touch a real one
@@ -117,5 +118,24 @@ describe("getProfileById", () => {
     });
     db.user.findUnique.mockResolvedValue(null);
     expect(await getProfileById("missing")).toBeNull();
+  });
+});
+
+describe("getUsedDietaryTags", () => {
+  it("lists only tags that public recipes have, in the standard order", async () => {
+    db.recipe.findMany.mockResolvedValue([
+      { dietary: ["nut-free", "vegetarian"] },
+      { dietary: ["nut-free"] },
+      { dietary: [] },
+    ]);
+    expect(await getUsedDietaryTags()).toEqual(["vegetarian", "nut-free"]);
+    expect(db.recipe.findMany.mock.calls[0][0].where).toEqual({
+      isPublic: true,
+    });
+  });
+
+  it("is empty when no recipe has a tag", async () => {
+    db.recipe.findMany.mockResolvedValue([{ dietary: [] }]);
+    expect(await getUsedDietaryTags()).toEqual([]);
   });
 });

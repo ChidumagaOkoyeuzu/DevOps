@@ -6,7 +6,7 @@
 import { type IngredientLine } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { DIETARY_TAGS } from "@/lib/recipes/dietary";
-import { getRecipeSummaries } from "@/lib/recipes/recipes";
+import { displayName, getRecipeSummaries } from "@/lib/recipes/recipes";
 
 export type TribeOption = { slug: string; name: string };
 
@@ -32,6 +32,36 @@ export async function getTribe(slug: string) {
     tribe: { slug },
   });
   return { ...tribe, recipes };
+}
+
+export type ProfileSummary = {
+  id: string;
+  name: string;
+  firstName: string;
+  lastName: string;
+  username: string | null;
+  bio: string | null;
+  image: string | null;
+  theme: string;
+  units: string;
+};
+
+export async function getProfileById(
+  id: string,
+): Promise<ProfileSummary | null> {
+  const user = await prisma.user.findUnique({ where: { id } });
+  if (!user) return null;
+  return {
+    id: user.id,
+    name: displayName(user),
+    firstName: user.firstName,
+    lastName: user.lastName,
+    username: user.username,
+    bio: user.bio,
+    image: user.image,
+    theme: user.theme,
+    units: user.units,
+  };
 }
 
 // What the recipe form starts with when editing

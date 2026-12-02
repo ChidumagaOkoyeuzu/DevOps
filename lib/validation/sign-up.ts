@@ -42,3 +42,15 @@ export function validateSignUp(input: SignUpInput): SignUpErrors {
 
   return errors;
 }
+
+// What the form sends to Better Auth's sign up (confirmPassword stays in the form)
+export function signUpBody(input: SignUpInput, marketingEmails: boolean) {
+  return {
+    name: input.firstName, // stored in firstName
+    lastName: input.lastName,
+    username: input.username,
+    email: input.email.trim(),
+    password: input.password,
+    marketingEmails, // ticked "Email me new recipes and offers"
+  };
+}

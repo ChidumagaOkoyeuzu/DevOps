@@ -12,6 +12,7 @@ import { formatIngredient, formatMinutes } from "@/lib/format";
 import { dietaryLabel } from "@/lib/recipes/dietary";
 import { getRecipeForViewer, getRecipeTabTitle } from "@/lib/recipes/recipes";
 import { getCurrentUser } from "@/lib/session";
+import { inUnits } from "@/lib/units";
 import { OwnerActions } from "./owner-actions";
 
 // The browser tab shows the recipe's name, e.g. "Egusi Soup | Naija Kitchen"
@@ -41,6 +42,8 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
   if (!recipe) notFound();
 
   const [mainPhoto, ...morePhotos] = recipe.photos;
+  // Metric unless the person picked imperial in their preferences
+  const units = viewer?.units ?? "metric";
 
   const facts = [
     {
@@ -168,7 +171,9 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
 
           <ul className="mt-5 list-disc space-y-3 pl-5 text-muted">
             {recipe.ingredients.map((ingredient, index) => (
-              <li key={index}>{formatIngredient(ingredient)}</li>
+              <li key={index}>
+                {formatIngredient(inUnits(ingredient, units))}
+              </li>
             ))}
           </ul>
         </section>

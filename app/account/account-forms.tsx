@@ -3,10 +3,16 @@
 
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
-import { updateProfile, type ProfileState } from "@/app/actions/account";
+import { startTransition, useActionState, useEffect, useState } from "react";
+import {
+  updatePreferences,
+  updateProfile,
+  type PreferencesState,
+  type ProfileState,
+} from "@/app/actions/account";
 import { Avatar } from "@/components/avatar";
 import type { ProfileSummary } from "@/lib/kitchen";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 const INPUT = "h-11 w-full border border-field bg-surface px-3 text-sm";
 const LABEL = "text-sm font-semibold";
@@ -152,6 +158,80 @@ export function ProfileForm({ profile }: { profile: ProfileSummary }) {
       <div className="flex items-center gap-4">
         <button type="submit" disabled={pending} className={BUTTON}>
           {pending ? "Saving…" : "Save profile"}
+        </button>
+        <Saved when={state.saved} />
+      </div>
+    </form>
+  );
+}
+
+export function PreferencesForm({
+  units,
+  theme,
+}: {
+  units: string;
+  theme: string;
+}) {
+  const [state, action, pending] = useActionState<PreferencesState, FormData>(
+    updatePreferences,
+    {},
+  );
+  const [chosenTheme, setChosenTheme] = useState(theme);
+
+  // Once saved, switch this browser to the chosen theme too
+  useEffect(() => {
+    if (!state.saved) return;
+    document.documentElement.setAttribute("data-theme", chosenTheme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, chosenTheme);
+    } catch {
+      // storage blocked: the theme still changes for this visit
+    }
+  }, [state.saved, chosenTheme]);
+
+  return (
+    <form onSubmit={keepValues(action)} className="mt-6 flex flex-col gap-6">
+      <fieldset className="flex flex-col gap-3">
+        <legend className={LABEL}>Ingredient units</legend>
+        {[
+          ["metric", "Metric (g, kg, ml)"],
+          ["imperial", "Imperial (oz, lb, fl oz)"],
+        ].map(([value, label]) => (
+          <label key={value} className="flex items-center gap-3 text-sm">
+            <input
+              type="radio"
+              name="units"
+              value={value}
+              defaultChecked={units === value}
+              className="size-5 accent-primary"
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="flex flex-col gap-3">
+        <legend className={LABEL}>Theme</legend>
+        {[
+          ["light", "Light"],
+          ["dark", "Dark"],
+        ].map(([value, label]) => (
+          <label key={value} className="flex items-center gap-3 text-sm">
+            <input
+              type="radio"
+              name="theme"
+              value={value}
+              defaultChecked={theme === value}
+              onChange={() => setChosenTheme(value)}
+              className="size-5 accent-primary"
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      {state.error && <p className="text-sm text-danger">{state.error}</p>}
+      <div className="flex items-center gap-4">
+        <button type="submit" disabled={pending} className={BUTTON}>
+          {pending ? "Saving…" : "Save preferences"}
         </button>
         <Saved when={state.saved} />
       </div>

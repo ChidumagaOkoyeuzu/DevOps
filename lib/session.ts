@@ -6,12 +6,14 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { isUnits, type Units } from "@/lib/units";
 
 export type CurrentUser = {
   id: string;
   firstName: string;
   username: string | null;
   image: string | null;
+  units: Units;
 };
 
 // The logged-in user, or null for guests
@@ -24,6 +26,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     firstName: session.user.name, // Better Auth's name is our firstName
     username: session.user.username ?? null,
     image: session.user.image ?? null,
+    units: isUnits(session.user.units) ? session.user.units : "metric",
   };
 }
 

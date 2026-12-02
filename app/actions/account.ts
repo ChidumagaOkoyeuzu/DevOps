@@ -3,11 +3,12 @@
 
 "use server";
 
-// Edit profile and profile picture
+// Edit profile, profile picture and preferences
 
 import { refresh } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
+import { isUnits } from "@/lib/units";
 import { checkImage, hasFile, saveImage } from "@/lib/uploads";
 import { parseProfileForm, type ProfileErrors } from "@/lib/validation/profile";
 
@@ -46,6 +47,26 @@ export async function updateProfile(
       bio: input.bio || null,
       ...(image !== undefined && { image }),
     },
+  });
+  refresh();
+  return { saved: Date.now() };
+}
+
+export type PreferencesState = { saved?: number; error?: string };
+
+export async function updatePreferences(
+  _state: PreferencesState,
+  formData: FormData,
+): Promise<PreferencesState> {
+  const user = await requireUser("/account");
+  const units = formData.get("units");
+  const theme = formData.get("theme");
+  if (!isUnits(units) || (theme !== "light" && theme !== "dark")) {
+    return { error: "Pick one option for each" };
+  }
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { units, theme },
   });
   refresh();
   return { saved: Date.now() };

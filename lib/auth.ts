@@ -24,6 +24,19 @@ export const auth = betterAuth({
         required: false,
         defaultValue: false,
       },
+      // Preferences, changed on the account page (not at sign up)
+      units: {
+        type: "string",
+        required: false,
+        defaultValue: "metric",
+        input: false,
+      },
+      theme: {
+        type: "string",
+        required: false,
+        defaultValue: "light",
+        input: false,
+      },
     },
   },
 

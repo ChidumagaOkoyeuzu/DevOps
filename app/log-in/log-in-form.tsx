@@ -54,17 +54,17 @@ function Field({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="peer h-[46px] w-full rounded-sm border border-field bg-transparent px-3 pt-4 text-[13px] placeholder-transparent"
+          className="peer h-14 w-full border border-field bg-transparent px-4 pt-4 text-[15px] placeholder-transparent"
         />
         <label
           htmlFor={id}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-neutral-600 transition-all peer-focus:top-2.5 peer-focus:translate-y-0 peer-focus:text-[11px] peer-[:not(:placeholder-shown)]:top-2.5 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[11px]"
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-muted transition-all peer-focus:top-2.5 peer-focus:translate-y-0 peer-focus:text-xs peer-[:not(:placeholder-shown)]:top-2.5 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-xs"
         >
           {label}
         </label>
       </div>
       {error && (
-        <p id={errorId} className="text-xs text-red-700">
+        <p id={errorId} className="text-xs text-danger">
           {error}
         </p>
       )}
@@ -115,12 +115,12 @@ export function LogInForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="mt-8 flex flex-col gap-6"
+      className="mt-10 flex flex-col gap-5"
     >
       {formError && (
         <p
           role="alert"
-          className="border border-red-700 bg-red-50 p-3 text-[13px] text-red-800"
+          className="border border-danger p-3 text-sm text-danger"
         >
           {formError}
         </p>
@@ -144,25 +144,34 @@ export function LogInForm() {
         onChange={setPassword}
       />
 
-      <label className="flex items-center gap-3 text-[13px]">
-        <input
-          type="checkbox"
-          checked={rememberMe}
-          onChange={(e) => setRememberMe(e.target.checked)}
-          className="size-5 accent-primary"
-        />
-        Keep me signed in
-      </label>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="flex items-center gap-3 text-[15px]">
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+            className="size-5 accent-primary"
+          />
+          Keep me signed in
+        </label>
+        {/* Password reset needs email sending, a stretch goal */}
+        <span
+          className="text-[15px] font-semibold text-muted"
+          title="Coming soon"
+        >
+          Forgot password? (coming soon)
+        </span>
+      </div>
 
       <button
         type="submit"
         disabled={submitting}
-        className="h-10 rounded-sm bg-primary text-[13px] font-bold text-on-primary disabled:opacity-60"
+        className="h-15 bg-primary text-[13px] font-bold text-on-primary disabled:opacity-60"
       >
         {submitting ? "Logging in…" : "Log in"}
       </button>
 
-      <p className="text-[13px]">
+      <p className="text-[15px]">
         Don&apos;t have an account?{" "}
         <Link href="/sign-up" className={`ml-1 ${LINK}`}>
           Sign up

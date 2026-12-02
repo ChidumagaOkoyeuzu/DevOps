@@ -3,7 +3,6 @@
 
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { SignUpForm } from "./sign-up-form";
 
 export const metadata: Metadata = { title: "Sign up" };
@@ -27,18 +26,12 @@ export default function SignUpPage() {
             height={800}
             loading="eager"
             sizes="(min-width: 1024px) 50vw, 100vw"
-            className="h-auto w-full"
+            className="absolute inset-0 h-full w-full object-cover"
           />
         </div>
         <h2 className="mt-6 text-2xl font-bold text-premium">Premium</h2>
         <p className="mt-2 text-sm text-white/90">
-          Exclusive recipes and full methods from our community.{" "}
-          <Link
-            href="/plans"
-            className="font-semibold text-white underline underline-offset-2"
-          >
-            See plans
-          </Link>
+          Exclusive recipes and full methods from our community, coming soon.
         </p>
       </aside>
     </main>

@@ -69,8 +69,7 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
 
       {/* Author and tribe */}
       <p className="mt-3 text-muted">
-        {recipe.authorUsername && <>by @{recipe.authorUsername} · </>}
-
+        by @{recipe.authorUsername} ·{" "}
         <Link
           href={`/tribes/${recipe.tribeSlug}`}
           className="underline underline-offset-4 hover:text-ink-strong"

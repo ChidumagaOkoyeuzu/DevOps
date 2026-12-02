@@ -6,6 +6,7 @@ import {
   getProfileById,
   getRecipeForEdit,
   getTribe,
+  getTribeCollections,
   getTribes,
   getUsedDietaryTags,
 } from "./kitchen";
@@ -118,6 +119,55 @@ describe("getProfileById", () => {
     });
     db.user.findUnique.mockResolvedValue(null);
     expect(await getProfileById("missing")).toBeNull();
+  });
+});
+
+describe("getTribeCollections", () => {
+  it("builds the home page collections", async () => {
+    db.tribe.findMany.mockResolvedValue([
+      {
+        slug: "igbo",
+        name: "Igbo",
+        _count: { recipes: 2 },
+        recipes: [{ photos: [{ url: "/a.jpg" }] }],
+      },
+      { slug: "hausa", name: "Hausa", _count: { recipes: 0 }, recipes: [] },
+    ]);
+    expect(await getTribeCollections()).toEqual([
+      { slug: "igbo", name: "Igbo", recipeCount: 2, photoUrl: "/a.jpg" },
+      { slug: "hausa", name: "Hausa", recipeCount: 0, photoUrl: null },
+    ]);
+  });
+});
+
+describe("getTribeCollections avoiding a photo", () => {
+  it("picks the next recipe's photo when the first is avoided", async () => {
+    db.tribe.findMany.mockResolvedValue([
+      {
+        slug: "yoruba",
+        name: "Yoruba",
+        _count: { recipes: 2 },
+        recipes: [
+          { photos: [{ url: "/jollof.jpg" }] },
+          { photos: [{ url: "/efo.jpg" }] },
+        ],
+      },
+    ]);
+    const [yoruba] = await getTribeCollections(["/jollof.jpg"]);
+    expect(yoruba.photoUrl).toBe("/efo.jpg");
+  });
+
+  it("falls back to the avoided photo when it's the only one", async () => {
+    db.tribe.findMany.mockResolvedValue([
+      {
+        slug: "yoruba",
+        name: "Yoruba",
+        _count: { recipes: 1 },
+        recipes: [{ photos: [{ url: "/jollof.jpg" }] }],
+      },
+    ]);
+    const [yoruba] = await getTribeCollections(["/jollof.jpg"]);
+    expect(yoruba.photoUrl).toBe("/jollof.jpg");
   });
 });
 

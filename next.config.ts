@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
-    agentFeedback: true,
+    agentFeedback: false,
     // Recipe photos are sent through a server action: up to 4 photos of 4 MB
     serverActions: { bodySizeLimit: "17mb" },
   },

@@ -13,7 +13,7 @@ export type RecipeSummary = {
   title: string;
   tribeName: string;
   tribeSlug: string;
-  authorUsername: string | null;
+  authorUsername: string;
   authorName: string;
   photoUrl: string | null;
   totalMinutes: number | null;
@@ -47,7 +47,7 @@ type SummaryRow = {
   createdAt?: Date;
   tribe: { name: string; slug: string };
   author: {
-    username: string | null;
+    username: string;
     firstName?: string;
     lastName?: string;
   };
@@ -112,7 +112,7 @@ export type RecipeDetail = {
   servings: number | null;
   tribeName: string;
   tribeSlug: string;
-  authorUsername: string | null;
+  authorUsername: string;
   photos: { url: string }[];
   ingredients: IngredientLine[];
   steps: string[];

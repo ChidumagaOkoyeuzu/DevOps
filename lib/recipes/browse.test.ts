@@ -24,7 +24,7 @@ function recipe(id: string, changes: Partial<RecipeSummary> = {}) {
     title: id,
     tribeName: "Yoruba",
     tribeSlug: "yoruba",
-    authorUsername: null,
+    authorUsername: "cook",
     authorName: "Cook",
     photoUrl: null,
     totalMinutes: 40,

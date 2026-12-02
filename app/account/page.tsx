@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { getProfileById } from "@/lib/kitchen";
 import { requireUser } from "@/lib/session";
-import { ProfileForm } from "./account-forms";
+import { PreferencesForm, ProfileForm } from "./account-forms";
 
 export const metadata: Metadata = { title: "Edit profile" };
 
@@ -43,6 +43,16 @@ async function Account() {
     <>
       <h1 className="mt-6 text-4xl text-ink-strong">Edit profile</h1>
       <ProfileForm profile={profile} />
+      <section
+        id="preferences"
+        aria-labelledby="preferences-heading"
+        className="mt-14 scroll-mt-20 border-t border-line pt-10"
+      >
+        <h2 id="preferences-heading" className="text-2xl text-ink-strong">
+          Preferences
+        </h2>
+        <PreferencesForm units={profile.units} theme={profile.theme} />
+      </section>
     </>
   );
 }

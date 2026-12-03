@@ -55,6 +55,7 @@ describe("toSummary", () => {
       ...row,
       author: { username: "amara", firstName: "Amara", lastName: "Okafor" },
     };
+
     expect(toSummary(named).authorName).toBe("Amara Okafor");
   });
 
@@ -79,8 +80,11 @@ describe("getPublicRecipes", () => {
 describe("getRecipeSummaries", () => {
   it("passes the filter and limit through", async () => {
     db.recipe.findMany.mockResolvedValue([]);
+
     await getRecipeSummaries({ tribe: { slug: "igbo" } }, 3);
+
     const query = db.recipe.findMany.mock.calls[0][0];
+
     expect(query.where).toEqual({ tribe: { slug: "igbo" } });
     expect(query.take).toBe(3);
   });
@@ -151,6 +155,8 @@ describe("getRecipeForViewer", () => {
     expect(result?.steps).toEqual(["Soak the rice", "Blend it"]);
     expect(result?.dietary).toEqual(["egg-free"]);
     expect(result?.isOwn).toBe(true);
+    expect(result?.authorName).toBe("amaracooks");
+    expect(result?.authorImage).toBeNull();
   });
 });
 
@@ -172,6 +178,7 @@ describe("getRecipeForViewer for someone else", () => {
       ingredients: [],
       steps: [],
     });
+
     expect((await getRecipeForViewer("r2", "chidi"))?.isOwn).toBe(false);
     expect((await getRecipeForViewer("r2", null))?.isOwn).toBe(false);
   });

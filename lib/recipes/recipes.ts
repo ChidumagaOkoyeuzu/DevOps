@@ -30,7 +30,13 @@ export const SUMMARY_SELECT = {
   isPublic: true,
   createdAt: true,
   tribe: { select: { name: true, slug: true } },
-  author: { select: { username: true, firstName: true, lastName: true } },
+  author: {
+    select: {
+      username: true,
+      firstName: true,
+      lastName: true,
+    },
+  },
   photos: {
     orderBy: { position: "asc" },
     take: 1,
@@ -47,9 +53,9 @@ type SummaryRow = {
   createdAt?: Date;
   tribe: { name: string; slug: string };
   author: {
-    username: string;
-    firstName?: string;
-    lastName?: string;
+    username: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
   };
   photos: { url: string }[];
 };
@@ -60,7 +66,11 @@ export function displayName(person: {
   lastName?: string | null;
   username?: string | null;
 }): string {
-  const name = [person.firstName, person.lastName].filter(Boolean).join(" ");
+  const name = [person.firstName, person.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
   return name || person.username || "Naija Kitchen cook";
 }
 
@@ -71,7 +81,7 @@ export function toSummary(row: SummaryRow): RecipeSummary {
     title: row.title,
     tribeName: row.tribe.name,
     tribeSlug: row.tribe.slug,
-    authorUsername: row.author.username,
+    authorUsername: row.author.username ?? "",
     authorName: displayName(row.author),
     photoUrl: row.photos[0]?.url ?? null,
     totalMinutes: totalMinutes(row.prepMinutes, row.cookMinutes),
@@ -113,6 +123,8 @@ export type RecipeDetail = {
   tribeName: string;
   tribeSlug: string;
   authorUsername: string;
+  authorName: string;
+  authorImage: string | null;
   photos: { url: string }[];
   ingredients: IngredientLine[];
   steps: string[];
@@ -136,7 +148,14 @@ export async function getRecipeForViewer(
     where: { id },
     include: {
       tribe: { select: { name: true, slug: true } },
-      author: { select: { username: true } },
+      author: {
+        select: {
+          username: true,
+          firstName: true,
+          lastName: true,
+          image: true,
+        },
+      },
       photos: {
         orderBy: { position: "asc" },
         select: { url: true },
@@ -166,7 +185,9 @@ export async function getRecipeForViewer(
     servings: recipe.servings,
     tribeName: recipe.tribe.name,
     tribeSlug: recipe.tribe.slug,
-    authorUsername: recipe.author.username,
+    authorUsername: recipe.author.username ?? "",
+    authorName: displayName(recipe.author),
+    authorImage: recipe.author.image ?? null,
     photos: recipe.photos,
 
     // Convert Prisma Decimal quantities into regular JavaScript numbers

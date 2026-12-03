@@ -7,7 +7,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-
+import { Avatar } from "@/components/avatar";
+import { SearchBox } from "@/components/search-box";
 import { formatIngredient, formatMinutes } from "@/lib/format";
 import { dietaryLabel } from "@/lib/recipes/dietary";
 import { getRecipeForViewer, getRecipeTabTitle } from "@/lib/recipes/recipes";
@@ -15,7 +16,6 @@ import { getCurrentUser } from "@/lib/session";
 import { inUnits } from "@/lib/units";
 import { OwnerActions } from "./owner-actions";
 
-// The browser tab shows the recipe's name, e.g. "Egusi Soup | Naija Kitchen"
 export async function generateMetadata({
   params,
 }: PageProps<"/recipes/[id]">): Promise<Metadata> {
@@ -35,122 +35,104 @@ export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
 async function Recipe({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await connection();
-
   const viewer = await getCurrentUser();
   const recipe = await getRecipeForViewer(id, viewer?.id ?? null);
-
   if (!recipe) notFound();
 
   const [mainPhoto, ...morePhotos] = recipe.photos;
-  // Metric unless the person picked imperial in their preferences
-  const units = viewer?.units ?? "metric";
-
   const facts = [
-    {
-      label: "Prep",
-      value: formatMinutes(recipe.prepMinutes),
-    },
-    {
-      label: "Cook",
-      value: formatMinutes(recipe.cookMinutes),
-    },
+    { label: "Prepare", value: formatMinutes(recipe.prepMinutes) },
+    { label: "Cook", value: formatMinutes(recipe.cookMinutes) },
     {
       label: "Serves",
-      value: recipe.servings?.toString() ?? null,
+      value: recipe.servings ? `Serves ${recipe.servings}` : null,
     },
   ].filter((fact) => fact.value);
+  const units = viewer?.units ?? "metric";
 
   return (
     <article className="mx-auto w-full max-w-5xl px-4 py-10">
-      {/* Recipe title, with Edit and Delete for the person who wrote it */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="font-heading text-5xl text-ink-strong">
-          {recipe.title}
-        </h1>
-        {recipe.isOwn && <OwnerActions recipeId={recipe.id} />}
+      <div className="mx-auto max-w-md">
+        <SearchBox showLabel />
       </div>
 
-      {/* Author and tribe */}
-      <p className="mt-3 text-muted">
-        by @{recipe.authorUsername} ·{" "}
-        <Link
-          href={`/tribes/${recipe.tribeSlug}`}
-          className="underline underline-offset-4 hover:text-ink-strong"
-        >
-          {recipe.tribeName}
-        </Link>
-      </p>
-
-      {/* Only the author can ever get here for a private recipe */}
-      {!recipe.isPublic && (
-        <p className="mt-3 inline-block bg-footer px-3 py-1 text-xs font-semibold text-white">
-          Private: only you can see this
-        </p>
-      )}
-
-      {/* Recipe description */}
-      {recipe.description && (
-        <p className="mt-6 max-w-3xl text-base leading-7 text-muted">
-          {recipe.description}
-        </p>
-      )}
-
-      {/* Recipe facts */}
-      {facts.length > 0 && (
-        <dl className="mt-6 flex flex-wrap gap-8">
-          {facts.map((fact) => (
-            <div key={fact.label}>
-              <dt className="text-sm text-muted">{fact.label}</dt>
-              <dd className="mt-1 font-semibold text-ink-strong">
-                {fact.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
-      {/* Dietary tags, e.g. Egg-free */}
-      {recipe.dietary.length > 0 && (
-        <ul aria-label="Dietary" className="mt-6 flex flex-wrap gap-2">
-          {recipe.dietary.map((tag) => (
-            <li
-              key={tag}
-              className="border border-line px-3 py-1 text-xs font-semibold"
-            >
-              {dietaryLabel(tag)}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* Main recipe photo */}
-      {mainPhoto && (
-        <div className="relative mt-8 aspect-video w-full overflow-hidden rounded-xl">
-          <Image
-            src={mainPhoto.url}
-            alt={recipe.title}
-            fill
-            priority
-            sizes="(min-width: 1024px) 1024px, 100vw"
-            unoptimized={mainPhoto.url.startsWith("/uploads/")}
-            className="object-cover"
-          />
+      {/* Title, rating and owner buttons */}
+      <header className="mt-10 flex flex-wrap items-start justify-between gap-6">
+        <div>
+          <h1 className="text-4xl text-ink-strong sm:text-5xl">
+            {recipe.title}
+          </h1>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            {!recipe.isPublic && (
+              <span className="ml-2 bg-footer px-3 py-1 font-semibold text-white">
+                Private: only you can see this
+              </span>
+            )}
+          </div>
         </div>
-      )}
+        {recipe.isOwn && <OwnerActions recipeId={recipe.id} />}
+      </header>
 
-      {/* Additional recipe photos */}
+      {/* Photo on the left, quick facts on the right */}
+      <div className="mt-6 grid gap-6 md:grid-cols-[2fr_1fr]">
+        <div className="relative aspect-video w-full overflow-hidden bg-line">
+          {mainPhoto && (
+            <Image
+              src={mainPhoto.url}
+              alt={recipe.title}
+              fill
+              priority
+              sizes="(min-width: 1024px) 680px, 100vw"
+              unoptimized={mainPhoto.url.startsWith("/uploads/")}
+              className="object-cover"
+            />
+          )}
+        </div>
+        <aside className="flex flex-col gap-5">
+          <dl className="flex flex-col gap-4">
+            {facts.map((fact) => (
+              <div key={fact.label}>
+                <dt className="font-heading font-bold text-ink-strong">
+                  {fact.label}
+                </dt>
+                <dd className="mt-1 text-sm text-muted">{fact.value}</dd>
+              </div>
+            ))}
+            {recipe.dietary.length > 0 && (
+              <div>
+                <dt className="font-heading font-bold text-ink-strong">
+                  Dietary
+                </dt>
+                <dd className="mt-1">
+                  <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                    {recipe.dietary.map((tag) => (
+                      <li key={tag}>
+                        <Link
+                          href={`/recipes?dietary=${tag}`}
+                          className="underline underline-offset-2"
+                        >
+                          {dietaryLabel(tag)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </aside>
+      </div>
+
       {morePhotos.length > 0 && (
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-3 gap-3 md:w-2/3">
           {morePhotos.map((photo) => (
-            <div
-              key={photo.url}
-              className="relative aspect-video overflow-hidden rounded-lg"
-            >
+            <div key={photo.url} className="relative aspect-video bg-line">
               <Image
                 src={photo.url}
                 alt=""
                 fill
-                sizes="(min-width: 640px) 33vw, 50vw"
+                sizes="(min-width: 640px) 25vw, 33vw"
+                unoptimized={photo.url.startsWith("/uploads/")}
                 className="object-cover"
               />
             </div>
@@ -158,18 +140,41 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )}
 
+      {/* Author, tribe and description */}
+      <p className="mt-6 flex items-center gap-3 text-sm">
+        <Avatar name={recipe.authorName} image={recipe.authorImage} size={44} />
+        <span>
+          By <span className="font-semibold">{recipe.authorName}</span> ·{" "}
+          <Link
+            href={`/tribes/${recipe.tribeSlug}`}
+            className="underline underline-offset-2"
+          >
+            {recipe.tribeName}
+          </Link>
+        </span>
+      </p>
+      {recipe.description && (
+        <p className="mt-6 max-w-3xl text-sm leading-7">{recipe.description}</p>
+      )}
+
       {/* Ingredients and method */}
       <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-[1fr_2fr]">
-        {/* Ingredients */}
-        <section aria-labelledby="ingredients-heading">
-          <h2
-            id="ingredients-heading"
-            className="font-heading text-2xl text-ink-strong"
-          >
+        <section
+          aria-labelledby="ingredients-heading"
+          className="md:border-r md:border-line md:pr-8"
+        >
+          <h2 id="ingredients-heading" className="text-2xl text-ink-strong">
             Ingredients
           </h2>
-
-          <ul className="mt-5 list-disc space-y-3 pl-5 text-muted">
+          {units === "imperial" && (
+            <p className="mt-2 text-xs text-muted">
+              Shown in imperial units.{" "}
+              <Link href="/account#preferences" className="underline">
+                Change
+              </Link>
+            </p>
+          )}
+          <ul className="mt-5 space-y-3 text-sm">
             {recipe.ingredients.map((ingredient, index) => (
               <li key={index}>
                 {formatIngredient(inUnits(ingredient, units))}
@@ -177,27 +182,20 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
             ))}
           </ul>
         </section>
-
-        {/* Method */}
         <section aria-labelledby="method-heading">
-          <h2
-            id="method-heading"
-            className="font-heading text-2xl text-ink-strong"
-          >
+          <h2 id="method-heading" className="text-2xl text-ink-strong">
             Method
           </h2>
-
           <ol className="mt-5 space-y-6">
             {recipe.steps.map((step, index) => (
               <li key={index} className="flex items-start gap-4">
                 <span
                   aria-hidden="true"
-                  className="font-heading text-3xl text-muted"
+                  className="font-heading text-2xl font-bold text-muted"
                 >
                   {index + 1}
                 </span>
-
-                <p className="pt-1 leading-7 text-ink-strong">{step}</p>
+                <p className="pt-1 text-sm leading-7">{step}</p>
               </li>
             ))}
           </ol>
@@ -214,14 +212,9 @@ function RecipeSkeleton() {
       aria-label="Loading recipe"
       className="mx-auto w-full max-w-5xl animate-pulse px-4 py-10"
     >
-      {/* Title placeholder */}
-      <div className="h-12 w-3/4 rounded-md bg-gray-200" />
-
-      {/* Subtitle placeholder */}
-      <div className="mt-4 h-4 w-1/3 rounded bg-gray-200" />
-
-      {/* Main image placeholder */}
-      <div className="mt-8 aspect-video w-full rounded-xl bg-gray-200" />
+      <div className="h-12 w-3/4 bg-line" />
+      <div className="mt-4 h-4 w-1/3 bg-line" />
+      <div className="mt-8 aspect-video w-2/3 bg-line" />
     </div>
   );
 }

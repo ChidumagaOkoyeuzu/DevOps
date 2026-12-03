@@ -6,6 +6,7 @@
 // Create, edit and delete your own recipes
 
 import { redirect } from "next/navigation";
+import { log } from "@/lib/log";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import {
@@ -50,6 +51,7 @@ export async function saveRecipe(
     : null;
 
   if (recipeId && (!existing || existing.authorId !== user.id)) {
+    log.warn("recipe.edit_refused", { recipeId, userId: user.id });
     throw new Error("You can only edit your own recipes");
   }
 
@@ -74,9 +76,17 @@ export async function saveRecipe(
     return { errors };
   }
 
-  const newUrls = await Promise.all(
-    uploads.map((file) => saveImage(file, "recipes")),
-  );
+  let newUrls: string[];
+  try {
+    newUrls = await Promise.all(
+      uploads.map((file) => saveImage(file, "recipes")),
+    );
+  } catch (error) {
+    log.error("upload.failed", error, { userId: user.id, folder: "recipes" });
+    return {
+      errors: { photos: "Your photos couldn't be uploaded. Try again." },
+    };
+  }
 
   const photoUrls = [...kept, ...newUrls];
 
@@ -135,6 +145,13 @@ export async function saveRecipe(
     id = created.id;
   }
 
+  log.info(recipeId ? "recipe.updated" : "recipe.created", {
+    recipeId: id,
+    userId: user.id,
+    isPublic: input.isPublic,
+    photos: photoUrls.length,
+  });
+
   redirect(`/recipes/${id}`);
 }
 
@@ -148,16 +165,20 @@ export async function deleteRecipe(recipeId: string): Promise<never> {
   });
 
   if (!recipe) {
+    log.warn("recipe.delete_refused", { recipeId, userId: user.id });
     throw new Error("Recipe not found");
   }
 
   if (recipe.authorId !== user.id) {
+    log.warn("recipe.delete_refused", { recipeId, userId: user.id });
     throw new Error("You can only delete your own recipes");
   }
 
   await prisma.recipe.delete({
     where: { id: recipeId },
   });
+
+  log.info("recipe.deleted", { recipeId, userId: user.id });
 
   redirect("/kitchen");
 }

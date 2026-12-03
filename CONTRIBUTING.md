@@ -159,7 +159,7 @@ If you changed the database schema, include the Prisma migration in the same PR.
 ## Tests
 
 - New logic gets **unit tests** (Vitest).
-- New or changed API routes get **integration tests** (Vitest, against a test database).
+- New or changed server actions and API routes get **integration tests** in `tests/integration/` (Vitest, against a real Postgres). CI runs them on a throwaway database; locally, `npm run test:integration` only runs against a `localhost` database, because it wipes it.
 - Main user journeys are covered by **end-to-end tests** (Playwright).
 - Coverage can't drop below the minimum set in the pipeline.
 

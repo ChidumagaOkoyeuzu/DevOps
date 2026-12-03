@@ -55,11 +55,53 @@ jobs:
       - name: Build
         run: npm run build
 
+  integration:
+    name: Integration tests (real database)
+    runs-on: ubuntu-latest
+    # A throwaway Postgres just for this run, wiped when the job ends
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: naija_kitchen_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/naija_kitchen_test
+      DATABASE_URL_POOLED: postgresql://postgres:postgres@localhost:5432/naija_kitchen_test
+      BETTER_AUTH_SECRET: ci-placeholder-not-a-real-secret-0000000000
+      BETTER_AUTH_URL: http://localhost:3000
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Create the tables
+        run: npx prisma migrate deploy
+
+      - name: Run integration tests
+        run: npm run test:integration
+
   migrate:
     name: Update the database (staging or live)
-    # Only after a merge into develop or main, and only when the checks passed
+    # Only after a merge into develop or main, and only when both test jobs passed
     if: github.event_name == 'push'
-    needs: [checks]
+    needs: [checks, integration]
     runs-on: ubuntu-latest
     # develop → the staging database, main → the live database
     environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}

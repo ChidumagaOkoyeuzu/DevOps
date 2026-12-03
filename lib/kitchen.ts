@@ -6,7 +6,11 @@
 import { type IngredientLine } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { DIETARY_TAGS } from "@/lib/recipes/dietary";
-import { displayName, getRecipeSummaries } from "@/lib/recipes/recipes";
+import {
+  displayName,
+  getRecipeSummaries,
+  type RecipeSummary,
+} from "@/lib/recipes/recipes";
 
 export type TribeOption = { slug: string; name: string };
 
@@ -62,6 +66,15 @@ export async function getProfileById(
     theme: user.theme,
     units: user.units,
   };
+}
+
+// Everything on My kitchen: your own recipes, public and private.
+// Saved recipes and comments join this in Sprint 3.
+export async function getKitchen(
+  userId: string,
+): Promise<{ recipes: RecipeSummary[] }> {
+  const recipes = await getRecipeSummaries({ authorId: userId });
+  return { recipes };
 }
 
 // What the recipe form starts with when editing

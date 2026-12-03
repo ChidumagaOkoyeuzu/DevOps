@@ -6,6 +6,7 @@
 // Edit profile, profile picture and preferences
 
 import { refresh } from "next/cache";
+import { log } from "@/lib/log";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { isUnits } from "@/lib/units";
@@ -35,8 +36,16 @@ export async function updateProfile(
   if (Object.keys(errors).length > 0) return { errors };
 
   let image: string | null | undefined; // undefined = leave as it is
-  if (hasFile(picture)) image = await saveImage(picture, "avatars");
-  else if (formData.get("removeImage") === "on") image = null;
+  if (hasFile(picture)) {
+    try {
+      image = await saveImage(picture, "avatars");
+    } catch (error) {
+      log.error("upload.failed", error, { userId: user.id, folder: "avatars" });
+      return {
+        errors: { image: "Your picture couldn't be uploaded. Try again." },
+      };
+    }
+  } else if (formData.get("removeImage") === "on") image = null;
 
   await prisma.user.update({
     where: { id: user.id },
@@ -48,6 +57,7 @@ export async function updateProfile(
       ...(image !== undefined && { image }),
     },
   });
+  log.info("profile.updated", { userId: user.id });
   refresh();
   return { saved: Date.now() };
 }

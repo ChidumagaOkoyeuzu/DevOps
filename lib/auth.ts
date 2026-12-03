@@ -18,6 +18,25 @@ export const auth = betterAuth({
     fields: { name: "firstName" },
     additionalFields: {
       lastName: { type: "string", required: true },
+      // Ticked "Email me new recipes and offers" on sign up
+      marketingEmails: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+      },
+      // Preferences, changed on the account page (not at sign up)
+      units: {
+        type: "string",
+        required: false,
+        defaultValue: "metric",
+        input: false,
+      },
+      theme: {
+        type: "string",
+        required: false,
+        defaultValue: "light",
+        input: false,
+      },
     },
   },
 

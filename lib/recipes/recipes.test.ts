@@ -2,10 +2,13 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import {
   canView,
   getPublicRecipes,
   getRecipeForViewer,
+  getRecipeSummaries,
+  getRecipeTabTitle,
   toSummary,
 } from "./recipes";
 
@@ -39,9 +42,21 @@ describe("toSummary", () => {
       tribeName: "Hausa",
       tribeSlug: "hausa",
       authorUsername: "naijakitchen",
+      authorName: "naijakitchen",
       photoUrl: "/images/recipes/suya.jpg",
       totalMinutes: 90,
+      isPublic: true,
+      createdAt: new Date(0),
     });
+  });
+
+  it("shows the cook's full name when there is one", () => {
+    const named = {
+      ...row,
+      author: { username: "amara", firstName: "Amara", lastName: "Okafor" },
+    };
+
+    expect(toSummary(named).authorName).toBe("Amara Okafor");
   });
 
   it("copes with no photo", () => {
@@ -54,12 +69,24 @@ describe("getPublicRecipes", () => {
     db.recipe.findMany.mockResolvedValue([row]);
 
     const recipes = await getPublicRecipes();
-
     const query = db.recipe.findMany.mock.calls[0][0];
 
     expect(query.where).toEqual({ isPublic: true });
     expect(query.orderBy).toEqual({ createdAt: "desc" });
     expect(recipes).toEqual([toSummary(row)]);
+  });
+});
+
+describe("getRecipeSummaries", () => {
+  it("passes the filter and limit through", async () => {
+    db.recipe.findMany.mockResolvedValue([]);
+
+    await getRecipeSummaries({ tribe: { slug: "igbo" } }, 3);
+
+    const query = db.recipe.findMany.mock.calls[0][0];
+
+    expect(query.where).toEqual({ tribe: { slug: "igbo" } });
+    expect(query.take).toBe(3);
   });
 });
 
@@ -92,6 +119,7 @@ describe("getRecipeForViewer", () => {
     tribe: { name: "Hausa", slug: "hausa" },
     author: { username: "amaracooks" },
     photos: [{ url: "/images/recipes/masa.jpg" }],
+    dietary: ["egg-free"],
     ingredients: [
       { quantity: "0.5", unit: "tsp", name: "salt" },
       { quantity: null, unit: null, name: "oil, for frying" },
@@ -125,5 +153,55 @@ describe("getRecipeForViewer", () => {
     ]);
 
     expect(result?.steps).toEqual(["Soak the rice", "Blend it"]);
+    expect(result?.dietary).toEqual(["egg-free"]);
+    expect(result?.isOwn).toBe(true);
+    expect(result?.authorName).toBe("amaracooks");
+    expect(result?.authorImage).toBeNull();
+  });
+});
+
+describe("getRecipeForViewer for someone else", () => {
+  it("marks a public recipe as not theirs", async () => {
+    db.recipe.findUnique.mockResolvedValue({
+      id: "r2",
+      title: "Suya",
+      description: null,
+      isPublic: true,
+      authorId: "amara",
+      prepMinutes: null,
+      cookMinutes: null,
+      servings: null,
+      tribe: { name: "Hausa", slug: "hausa" },
+      author: { username: "amara" },
+      photos: [],
+      dietary: [],
+      ingredients: [],
+      steps: [],
+    });
+
+    expect((await getRecipeForViewer("r2", "chidi"))?.isOwn).toBe(false);
+    expect((await getRecipeForViewer("r2", null))?.isOwn).toBe(false);
+  });
+});
+
+describe("getRecipeTabTitle", () => {
+  it("shows the name of public recipes only", async () => {
+    db.recipe.findUnique.mockResolvedValueOnce({
+      title: "Suya",
+      isPublic: true,
+    });
+
+    expect(await getRecipeTabTitle("r1")).toBe("Suya");
+
+    db.recipe.findUnique.mockResolvedValueOnce({
+      title: "Secret",
+      isPublic: false,
+    });
+
+    expect(await getRecipeTabTitle("r2")).toBe("Recipe");
+
+    db.recipe.findUnique.mockResolvedValueOnce(null);
+
+    expect(await getRecipeTabTitle("r3")).toBe("Recipe");
   });
 });

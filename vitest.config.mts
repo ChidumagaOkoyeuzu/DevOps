@@ -11,7 +11,12 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["**/*.test.ts"],
-    exclude: ["node_modules/**", ".next/**", "app/generated/**"],
+    exclude: [
+      "node_modules/**",
+      ".next/**",
+      "app/generated/**",
+      "tests/integration/**", // need a database: npm run test:integration
+    ],
     passWithNoTests: true,
     coverage: {
       provider: "v8",

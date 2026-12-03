@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
 import { describe, expect, it } from "vitest";
-import { validateSignUp } from "./sign-up";
+import { signUpBody, validateSignUp } from "./sign-up";
 
 const valid = {
   firstName: "Amara",
@@ -62,5 +62,28 @@ describe("validateSignUp", () => {
       validateSignUp({ ...valid, confirmPassword: "Different1" })
         .confirmPassword,
     ).toBeDefined();
+  });
+});
+
+describe("signUpBody", () => {
+  it("sends marketingEmails true when the box is ticked", () => {
+    expect(signUpBody(valid, true).marketingEmails).toBe(true);
+  });
+
+  it("sends marketingEmails false when the box isn't ticked", () => {
+    expect(signUpBody(valid, false).marketingEmails).toBe(false);
+  });
+
+  it("maps first name to name, trims the email and leaves out confirmPassword", () => {
+    expect(
+      signUpBody({ ...valid, email: "  amara@example.com " }, false),
+    ).toEqual({
+      name: "Amara",
+      lastName: "Okafor",
+      username: "amaracooks",
+      email: "amara@example.com",
+      password: "Jollof2026",
+      marketingEmails: false,
+    });
   });
 });

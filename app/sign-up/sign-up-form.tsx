@@ -9,6 +9,7 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { friendlyMessage } from "@/lib/auth-errors";
 import {
+  signUpBody,
   validateSignUp,
   type SignUpErrors,
   type SignUpInput,
@@ -64,15 +65,15 @@ function Field({
         onChange={(e) => onChange(name, e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className="h-14 rounded border border-field bg-surface px-4 text-[15px]"
+        className="h-14 border border-field bg-surface px-4 text-[15px]"
       />
       {hint && (
-        <p id={hintId} className="text-[13px] text-neutral-600">
+        <p id={hintId} className="text-[13px] text-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm text-red-700">
+        <p id={errorId} className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -86,6 +87,7 @@ export function SignUpForm() {
   const [errors, setErrors] = useState<SignUpErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [marketingEmails, setMarketingEmails] = useState(false);
 
   // Update one field and keep the rest
   function update(name: keyof SignUpInput, value: string) {
@@ -101,13 +103,9 @@ export function SignUpForm() {
     if (Object.keys(fieldErrors).length > 0) return; // show errors, don't send
 
     setSubmitting(true);
-    const { error } = await authClient.signUp.email({
-      name: values.firstName, // stored in firstName
-      lastName: values.lastName,
-      username: values.username,
-      email: values.email.trim(),
-      password: values.password,
-    });
+    const { error } = await authClient.signUp.email(
+      signUpBody(values, marketingEmails),
+    );
     setSubmitting(false);
 
     if (error) {
@@ -127,7 +125,7 @@ export function SignUpForm() {
       {formError && (
         <p
           role="alert"
-          className="border border-red-700 bg-red-50 p-3 text-sm text-red-800"
+          className="border border-danger p-3 text-sm text-danger"
         >
           {formError}
         </p>
@@ -189,19 +187,39 @@ export function SignUpForm() {
         onChange={update}
       />
 
+      <label className="flex items-center gap-3 text-[15px]">
+        <input
+          type="checkbox"
+          checked={marketingEmails}
+          onChange={(e) => setMarketingEmails(e.target.checked)}
+          className="size-5 accent-primary"
+        />
+        Email me new recipes and offers
+      </label>
       <button
         type="submit"
         disabled={submitting}
-        className="h-15 rounded-sm bg-primary text-[13px] font-bold text-on-primary disabled:opacity-60"
+        className="h-15 bg-primary text-[13px] font-bold text-on-primary disabled:opacity-60"
       >
-        Create account
+        {submitting ? "Creating account…" : "Create account"}
       </button>
+      <p className="text-center text-xs text-muted">
+        By creating an account, you agree to our{" "}
+        <Link href="/terms" className="text-brand underline">
+          Terms and Conditions
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="text-brand underline">
+          Privacy Policy
+        </Link>
+        .
+      </p>
 
       <p className="text-[15px]">
         Already have an account?{" "}
         <Link
           href="/log-in"
-          className="font-semibold underline underline-offset-2"
+          className="ml-1 text-brand underline underline-offset-2"
         >
           Log in
         </Link>

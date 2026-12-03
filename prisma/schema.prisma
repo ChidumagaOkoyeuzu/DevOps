@@ -15,18 +15,19 @@ datasource db {
 // ---------- Accounts (used by Better Auth) ----------
 
 model User {
-  id            String   @id
-  firstName     String // Better Auth's "name" field is mapped to this column
-  lastName      String
-  username      String?  @unique // lowercase, used to log in (Better Auth username plugin)
-  email         String   @unique
-  emailVerified Boolean  @default(false)
-  image         String? // profile picture URL (Cloudinary)
-  bio           String?
-  theme         String   @default("light") // light or dark
-  units         String   @default("metric") // metric or imperial
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id              String   @id
+  firstName       String // Better Auth's "name" field is mapped to this column
+  lastName        String
+  username        String   @unique // lowercase, used to log in (Better Auth username plugin)
+  email           String   @unique
+  emailVerified   Boolean  @default(false)
+  image           String? // profile picture URL (Cloudinary)
+  bio             String?
+  theme           String   @default("light") // light or dark
+  units           String   @default("metric") // metric or imperial
+  marketingEmails Boolean  @default(false) // ticked "Email me new recipes" on sign up
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   sessions   Session[]
   accounts   Account[]
@@ -109,6 +110,7 @@ model Recipe {
   cookMinutes Int?
   servings    Int?
   isPublic    Boolean  @default(true)
+  dietary     String[] @default([]) // e.g. egg-free, nut-free (see lib/recipes/dietary.ts)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

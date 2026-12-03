@@ -28,6 +28,13 @@ describe("getCurrentUser", () => {
     expect(await getCurrentUser()).toBeNull();
   });
 
+  it("uses the saved units preference", async () => {
+    mocks.getSession.mockResolvedValue({
+      user: { ...session.user, units: "imperial" },
+    });
+    expect((await getCurrentUser())?.units).toBe("imperial");
+  });
+
   it("returns the logged-in user", async () => {
     mocks.getSession.mockResolvedValue(session);
     expect(await getCurrentUser()).toEqual({
@@ -35,6 +42,7 @@ describe("getCurrentUser", () => {
       firstName: "Amara",
       username: "amaracooks",
       image: null,
+      units: "metric",
     });
   });
 });

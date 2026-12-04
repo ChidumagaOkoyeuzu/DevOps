@@ -17,6 +17,7 @@ const db = vi.hoisted(() => ({
   tribe: { findMany: vi.fn(), findUnique: vi.fn() },
   recipe: { findMany: vi.fn(), findUnique: vi.fn() },
   user: { findUnique: vi.fn() },
+  favourite: { findMany: vi.fn() },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
@@ -129,11 +130,22 @@ describe("getKitchen", () => {
       row("public-one"),
       row("secret", { isPublic: false }),
     ]);
+    db.favourite.findMany.mockResolvedValue([]);
     const kitchen = await getKitchen("u1");
     expect(kitchen.recipes.map((r) => r.id)).toEqual(["public-one", "secret"]);
     expect(db.recipe.findMany.mock.calls[0][0].where).toEqual({
       authorId: "u1",
     });
+  });
+
+  it("hides saved recipes that became private", async () => {
+    db.recipe.findMany.mockResolvedValue([]);
+    db.favourite.findMany.mockResolvedValue([
+      { recipe: row("shared", { authorId: "other" }) },
+      { recipe: row("hidden", { authorId: "other", isPublic: false }) },
+    ]);
+    const kitchen = await getKitchen("u1");
+    expect(kitchen.saved.map((r) => r.id)).toEqual(["shared"]);
   });
 });
 

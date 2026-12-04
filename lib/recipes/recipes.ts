@@ -1,3 +1,4 @@
+
 // Copyright 2026 Naija Kitchen team
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 // Recipe queries. Pages import these instead of calling Prisma directly,
@@ -129,6 +130,9 @@ export type RecipeDetail = {
   ingredients: IngredientLine[];
   steps: string[];
   dietary: string[];
+  likeCount: number;
+  viewerLiked: boolean; // the viewer has liked it
+  viewerSaved: boolean; // the viewer has saved it to My kitchen
 };
 
 // Public recipes are for everyone; private ones only for the person who wrote them
@@ -139,11 +143,16 @@ export function canView(
   return recipe.isPublic || recipe.authorId === viewerId;
 }
 
+// A viewer id that matches nobody, for guests
+const NOBODY = "__guest__";
+
 // One recipe, or null if it doesn't exist or this viewer isn't allowed to see it
 export async function getRecipeForViewer(
   id: string,
   viewerId: string | null,
 ): Promise<RecipeDetail | null> {
+  const viewer = viewerId ?? NOBODY;
+
   const recipe = await prisma.recipe.findUnique({
     where: { id },
     include: {
@@ -165,6 +174,18 @@ export async function getRecipeForViewer(
       },
       steps: {
         orderBy: { position: "asc" },
+      },
+      // Only this viewer's like and save, to know if the buttons are on
+      likes: {
+        where: { userId: viewer },
+        select: { userId: true },
+      },
+      favourites: {
+        where: { userId: viewer },
+        select: { userId: true },
+      },
+      _count: {
+        select: { likes: true },
       },
     },
   });
@@ -203,6 +224,10 @@ export async function getRecipeForViewer(
 
     // Return cleaned dietary labels
     dietary: recipe.dietary ?? [],
+
+    likeCount: recipe._count?.likes ?? 0,
+    viewerLiked: (recipe.likes ?? []).length > 0,
+    viewerSaved: (recipe.favourites ?? []).length > 0,
   };
 }
 

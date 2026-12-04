@@ -19,7 +19,7 @@ const SHOW = [
   { value: "private", label: "Private" },
 ] as const;
 
-// Your profile and your recipes. Saved recipes and comments come in Sprint 3.
+// Your profile: your recipes and the ones you saved. Comments come with the Comments card.
 export default function KitchenPage({ searchParams }: PageProps<"/kitchen">) {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10">
@@ -154,6 +154,31 @@ async function Kitchen({
                 Create one
               </Link>
               .
+            </p>
+          }
+        />
+      </section>
+
+      {/* Saved recipes */}
+      <section
+        id="favourites"
+        aria-labelledby="saved"
+        className="mt-12 scroll-mt-20"
+      >
+        <h2 id="saved" className="text-2xl text-ink-strong">
+          Favourites{" "}
+          <span className="font-sans text-xs font-normal text-muted">
+            {kitchen.saved.length} saved
+          </span>
+        </h2>
+        <RecipeGrid
+          recipes={kitchen.saved}
+          empty={
+            <p>
+              Tap &quot;Save to My kitchen&quot; on any recipe to keep it here.{" "}
+              <Link href="/recipes" className="text-brand underline">
+                Browse recipes
+              </Link>
             </p>
           }
         />

@@ -169,10 +169,11 @@ At the end of each sprint, once staging has been checked:
 
 1. Open a PR from `develop` into `main`, titled e.g. `Sprint 1 release`.
 2. The whole team reviews it, and at least one person approves.
-3. Merging deploys the live site on Vercel.
+3. Merge it with **Create a merge commit** (not squash). CI runs again on `main` and updates the live database; Vercel only puts the new version live once those checks pass (Deployment Checks).
 4. Check the live site and the monitoring dashboard afterwards.
-
 5. Tag the release on `main`, e.g. `v0.1.0` for Sprint 1, `v0.2.0` for Sprint 2.
+
+If the release breaks the live site, roll back in Vercel first, then fix forward. The steps are in the README under "Releasing and rolling back".
 
 ### Hotfixes
 

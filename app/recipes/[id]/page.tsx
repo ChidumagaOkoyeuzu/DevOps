@@ -90,7 +90,7 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
               unoptimized={mainPhoto.url.startsWith("/uploads/")}
               className="object-cover"
             />
-         )}
+          )}
         </div>
         <aside className="flex flex-col gap-5">
           {viewer ? (

@@ -8,13 +8,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
+import { ThumbsUpIcon } from "@/components/icons";
 import { SearchBox } from "@/components/search-box";
 import { formatIngredient, formatMinutes } from "@/lib/format";
 import { dietaryLabel } from "@/lib/recipes/dietary";
+
 import { getRecipeForViewer, getRecipeTabTitle } from "@/lib/recipes/recipes";
 import { getCurrentUser } from "@/lib/session";
 import { inUnits } from "@/lib/units";
 import { OwnerActions } from "./owner-actions";
+import { SaveAndLike } from "./recipe-actions";
 
 export async function generateMetadata({
   params,
@@ -49,6 +52,7 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
     },
   ].filter((fact) => fact.value);
   const units = viewer?.units ?? "metric";
+  const logInHref = `/log-in?next=${encodeURIComponent(`/recipes/${id}`)}`;
 
   return (
     <article className="mx-auto w-full max-w-5xl px-4 py-10">
@@ -86,9 +90,36 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
               unoptimized={mainPhoto.url.startsWith("/uploads/")}
               className="object-cover"
             />
-          )}
+         )}
         </div>
         <aside className="flex flex-col gap-5">
+          {viewer ? (
+            <SaveAndLike
+              recipeId={recipe.id}
+              saved={recipe.viewerSaved}
+              liked={recipe.viewerLiked}
+              likeCount={recipe.likeCount}
+            />
+          ) : (
+            // Guests see the same two buttons; they lead to log in
+            <div className="flex flex-col gap-3">
+              <Link
+                href={logInHref}
+                title="Log in to save recipes"
+                className="inline-flex h-10 items-center justify-center gap-2 border border-primary text-sm font-semibold"
+              >
+                <span aria-hidden="true">+</span> Save
+              </Link>
+              <Link
+                href={logInHref}
+                title="Log in to like recipes"
+                aria-label={`Like (${recipe.likeCount} likes). Log in first`}
+                className="inline-flex h-10 items-center justify-center gap-2 border border-primary text-sm font-semibold"
+              >
+                <ThumbsUpIcon /> Like · {recipe.likeCount}
+              </Link>
+            </div>
+          )}
           <dl className="flex flex-col gap-4">
             {facts.map((fact) => (
               <div key={fact.label}>

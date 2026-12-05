@@ -1,3 +1,4 @@
+
 // Copyright 2026 Naija Kitchen team
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
@@ -10,14 +11,16 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { ThumbsUpIcon } from "@/components/icons";
 import { SearchBox } from "@/components/search-box";
+import { Stars } from "@/components/stars";
 import { formatIngredient, formatMinutes } from "@/lib/format";
+import { ratingsLabel } from "@/lib/ratings";
 import { dietaryLabel } from "@/lib/recipes/dietary";
-
 import { getRecipeForViewer, getRecipeTabTitle } from "@/lib/recipes/recipes";
 import { getCurrentUser } from "@/lib/session";
 import { inUnits } from "@/lib/units";
+import { CommentForm, OwnComment } from "./comments";
 import { OwnerActions } from "./owner-actions";
-import { SaveAndLike } from "./recipe-actions";
+import { RateStars, SaveAndLike } from "./recipe-actions";
 
 export async function generateMetadata({
   params,
@@ -67,10 +70,26 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
             {recipe.title}
           </h1>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <Stars value={recipe.averageRating} />
+            <span>
+              {recipe.averageRating ?? "No ratings yet"}
+              {recipe.ratingCount > 0 && (
+                <> | {ratingsLabel(recipe.ratingCount)}</>
+              )}
+            </span>
             {!recipe.isPublic && (
               <span className="ml-2 bg-footer px-3 py-1 font-semibold text-white">
                 Private: only you can see this
               </span>
+            )}
+          </div>
+          <div className="mt-2">
+            {viewer ? (
+              <RateStars recipeId={recipe.id} current={recipe.viewerStars} />
+            ) : (
+              <Link href={logInHref} className="text-xs underline">
+                Log in to rate this recipe
+              </Link>
             )}
           </div>
         </div>

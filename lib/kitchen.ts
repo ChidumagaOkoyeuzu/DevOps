@@ -9,6 +9,8 @@ import { DIETARY_TAGS } from "@/lib/recipes/dietary";
 import {
   displayName,
   getRecipeSummaries,
+  SUMMARY_SELECT,
+  toSummary,
   type RecipeSummary,
 } from "@/lib/recipes/recipes";
 
@@ -68,13 +70,27 @@ export async function getProfileById(
   };
 }
 
-// Everything on My kitchen: your own recipes, public and private.
-// Saved recipes and comments join this in Sprint 3.
-export async function getKitchen(
-  userId: string,
-): Promise<{ recipes: RecipeSummary[] }> {
-  const recipes = await getRecipeSummaries({ authorId: userId });
-  return { recipes };
+// Everything on My kitchen: your own recipes and the ones you saved
+export async function getKitchen(userId: string): Promise<{
+  recipes: RecipeSummary[];
+  saved: RecipeSummary[];
+}> {
+  const [recipes, favourites] = await Promise.all([
+    getRecipeSummaries({ authorId: userId }),
+    prisma.favourite.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { recipe: { select: { ...SUMMARY_SELECT, authorId: true } } },
+    }),
+  ]);
+  return {
+    recipes,
+    // A saved recipe that its author made private disappears from the list
+    saved: favourites
+      .map((favourite) => favourite.recipe)
+      .filter((recipe) => recipe.isPublic || recipe.authorId === userId)
+      .map(toSummary),
+  };
 }
 
 // What the recipe form starts with when editing

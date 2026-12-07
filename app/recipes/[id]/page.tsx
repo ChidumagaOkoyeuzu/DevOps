@@ -1,4 +1,3 @@
-
 // Copyright 2026 Naija Kitchen team
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
@@ -18,7 +17,6 @@ import { dietaryLabel } from "@/lib/recipes/dietary";
 import { getRecipeForViewer, getRecipeTabTitle } from "@/lib/recipes/recipes";
 import { getCurrentUser } from "@/lib/session";
 import { inUnits } from "@/lib/units";
-import { CommentForm, OwnComment } from "./comments";
 import { OwnerActions } from "./owner-actions";
 import { RateStars, SaveAndLike } from "./recipe-actions";
 

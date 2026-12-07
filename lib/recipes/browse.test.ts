@@ -1,4 +1,3 @@
-
 // Copyright 2026 Naija Kitchen team
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
@@ -19,7 +18,10 @@ vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 beforeEach(() => vi.clearAllMocks());
 
-function recipe(id: string, changes: Partial<RecipeSummary> = {}): RecipeSummary {
+function recipe(
+  id: string,
+  changes: Partial<RecipeSummary> = {},
+): RecipeSummary {
   return {
     id,
     title: id,
@@ -249,10 +251,7 @@ describe("searchRecipes", () => {
       _count: { likes: 0 },
     });
 
-    db.recipe.findMany.mockResolvedValue([
-      row("slow", 90),
-      row("fast", 20),
-    ]);
+    db.recipe.findMany.mockResolvedValue([row("slow", 90), row("fast", 20)]);
 
     const result = await searchRecipes(
       parseBrowseParams({ time: "under-30", tribe: "hausa" }),

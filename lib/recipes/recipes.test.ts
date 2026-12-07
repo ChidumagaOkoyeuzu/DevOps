@@ -184,6 +184,48 @@ describe("getRecipeForViewer for someone else", () => {
   });
 });
 
+describe("getRecipeForViewer comments", () => {
+  const now = new Date("2026-11-25T12:00:00Z");
+  const comment = (id: string, userId: string, editedAfterMs: number) => ({
+    id,
+    body: "Lovely",
+    createdAt: now,
+    updatedAt: new Date(now.getTime() + editedAfterMs),
+    user: {
+      id: userId,
+      username: userId,
+      firstName: "Amara",
+      lastName: "Okafor",
+      image: null,
+    },
+  });
+
+  it("marks your own comments and edited ones", async () => {
+    db.recipe.findUnique.mockResolvedValue({
+      id: "r4",
+      title: "Egusi",
+      description: null,
+      isPublic: true,
+      authorId: "chidi",
+      prepMinutes: null,
+      cookMinutes: null,
+      servings: null,
+      tribe: { name: "Igbo", slug: "igbo" },
+      author: { username: "chidi" },
+      photos: [],
+      dietary: [],
+      ingredients: [],
+      steps: [],
+      comments: [comment("c1", "amara", 60_000), comment("c2", "funke", 0)],
+    });
+    const recipe = await getRecipeForViewer("r4", "amara");
+    expect(recipe?.comments).toMatchObject([
+      { id: "c1", isOwn: true, edited: true, authorName: "Amara Okafor" },
+      { id: "c2", isOwn: false, edited: false },
+    ]);
+  });
+});
+
 describe("getRecipeTabTitle", () => {
   it("shows the name of public recipes only", async () => {
     db.recipe.findUnique.mockResolvedValueOnce({

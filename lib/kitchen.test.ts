@@ -18,6 +18,7 @@ const db = vi.hoisted(() => ({
   recipe: { findMany: vi.fn(), findUnique: vi.fn() },
   user: { findUnique: vi.fn() },
   favourite: { findMany: vi.fn() },
+  comment: { findMany: vi.fn() },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
@@ -131,6 +132,7 @@ describe("getKitchen", () => {
       row("secret", { isPublic: false }),
     ]);
     db.favourite.findMany.mockResolvedValue([]);
+    db.comment.findMany.mockResolvedValue([]);
     const kitchen = await getKitchen("u1");
     expect(kitchen.recipes.map((r) => r.id)).toEqual(["public-one", "secret"]);
     expect(db.recipe.findMany.mock.calls[0][0].where).toEqual({
@@ -144,8 +146,28 @@ describe("getKitchen", () => {
       { recipe: row("shared", { authorId: "other" }) },
       { recipe: row("hidden", { authorId: "other", isPublic: false }) },
     ]);
+    db.comment.findMany.mockResolvedValue([]);
     const kitchen = await getKitchen("u1");
     expect(kitchen.saved.map((r) => r.id)).toEqual(["shared"]);
+  });
+
+  it("lists your comments with the recipe they're on", async () => {
+    db.recipe.findMany.mockResolvedValue([]);
+    db.favourite.findMany.mockResolvedValue([]);
+    db.comment.findMany.mockResolvedValue([
+      {
+        id: "c1",
+        body: "Yum",
+        createdAt: new Date(),
+        recipe: { id: "r1", title: "Suya", photos: [{ url: "/s.jpg" }] },
+      },
+    ]);
+    const kitchen = await getKitchen("u1");
+    expect(kitchen.comments[0]).toMatchObject({
+      recipeId: "r1",
+      recipeTitle: "Suya",
+      recipePhoto: "/s.jpg",
+    });
   });
 });
 

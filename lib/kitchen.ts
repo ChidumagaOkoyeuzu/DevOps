@@ -70,6 +70,23 @@ export async function getProfileById(
   };
 }
 
+// A cook's public page: their profile and public recipes
+export async function getCook(username: string) {
+  const user = await prisma.user.findUnique({ where: { username } });
+  if (!user) return null;
+  const recipes = await getRecipeSummaries({
+    authorId: user.id,
+    isPublic: true,
+  });
+  return {
+    name: displayName(user),
+    username: user.username,
+    bio: user.bio,
+    image: user.image,
+    recipes,
+  };
+}
+
 // Everything on My kitchen: your own recipes and the ones you saved
 export async function getKitchen(userId: string): Promise<{
   recipes: RecipeSummary[];

@@ -3,6 +3,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  getCook,
   getKitchen,
   getProfileById,
   getRecipeForEdit,
@@ -121,6 +122,18 @@ describe("getProfileById", () => {
     });
     db.user.findUnique.mockResolvedValue(null);
     expect(await getProfileById("missing")).toBeNull();
+  });
+
+  it("shows only a cook's public recipes", async () => {
+    db.user.findUnique.mockResolvedValue(user);
+    db.recipe.findMany.mockResolvedValue([]);
+    await getCook("amara");
+    expect(db.recipe.findMany.mock.calls[0][0].where).toEqual({
+      authorId: "u1",
+      isPublic: true,
+    });
+    db.user.findUnique.mockResolvedValue(null);
+    expect(await getCook("nobody")).toBeNull();
   });
 });
 

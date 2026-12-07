@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -10,6 +11,7 @@ import { RecipeGrid, RecipeGridSkeleton } from "@/components/recipe-card";
 import { SearchBox } from "@/components/search-box";
 import { getKitchen, getProfileById } from "@/lib/kitchen";
 import { requireUser } from "@/lib/session";
+import { timeAgo } from "@/lib/time";
 
 export const metadata: Metadata = { title: "My kitchen" };
 
@@ -19,7 +21,7 @@ const SHOW = [
   { value: "private", label: "Private" },
 ] as const;
 
-// Your profile: your recipes and the ones you saved. Comments come with the Comments card.
+// Your profile: your recipes, the ones you saved and your comments
 export default function KitchenPage({ searchParams }: PageProps<"/kitchen">) {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10">
@@ -182,6 +184,55 @@ async function Kitchen({
             </p>
           }
         />
+      </section>
+
+      {/* Comments */}
+      <section aria-labelledby="my-comments" className="mt-12">
+        <h2 id="my-comments" className="text-2xl text-ink-strong">
+          My comments{" "}
+          <span className="font-sans text-xs font-normal text-muted">
+            {kitchen.comments.length}{" "}
+            {kitchen.comments.length === 1 ? "comment" : "comments"}
+          </span>
+        </h2>
+        {kitchen.comments.length === 0 ? (
+          <p className="mt-6 text-sm text-muted">No comments yet.</p>
+        ) : (
+          <ul className="mt-6 divide-y divide-line border-y border-line">
+            {kitchen.comments.map((comment) => (
+              <li key={comment.id} className="flex gap-3 py-4">
+                <div className="relative size-10 shrink-0 bg-line">
+                  {comment.recipePhoto && (
+                    <Image
+                      src={comment.recipePhoto}
+                      alt=""
+                      fill
+                      sizes="40px"
+                      unoptimized={comment.recipePhoto.startsWith("/uploads/")}
+                      className="object-cover"
+                    />
+                  )}
+                </div>
+                <div>
+                  <p className="text-xs">
+                    <Link
+                      href={`/recipes/${comment.recipeId}#comments`}
+                      className="font-semibold underline underline-offset-2"
+                    >
+                      On {comment.recipeTitle}
+                    </Link>{" "}
+                    <span className="text-muted">
+                      {timeAgo(comment.createdAt)}
+                    </span>
+                  </p>
+                  <p className="mt-1 text-sm whitespace-pre-line">
+                    {comment.body}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </>
   );

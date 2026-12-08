@@ -16,7 +16,9 @@ import { ratingsLabel } from "@/lib/ratings";
 import { dietaryLabel } from "@/lib/recipes/dietary";
 import { getRecipeForViewer, getRecipeTabTitle } from "@/lib/recipes/recipes";
 import { getCurrentUser } from "@/lib/session";
+import { timeAgo } from "@/lib/time";
 import { inUnits } from "@/lib/units";
+import { CommentForm, OwnComment } from "./comments";
 import { OwnerActions } from "./owner-actions";
 import { RateStars, SaveAndLike } from "./recipe-actions";
 
@@ -249,6 +251,65 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
           </ol>
         </section>
       </div>
+
+      {/* Comments */}
+      <section
+        id="comments"
+        aria-labelledby="comments-heading"
+        className="mt-14 max-w-3xl scroll-mt-20"
+      >
+        <h2 id="comments-heading" className="text-2xl text-ink-strong">
+          Comments{" "}
+          <span className="font-sans text-xs font-normal text-muted">
+            {recipe.comments.length}{" "}
+            {recipe.comments.length === 1 ? "comment" : "comments"}
+          </span>
+        </h2>
+        {viewer ? (
+          <CommentForm
+            recipeId={recipe.id}
+            viewerName={viewer.firstName}
+            viewerImage={viewer.image}
+          />
+        ) : (
+          <p className="mt-4 text-sm">
+            <Link href={logInHref} className="text-brand underline">
+              Log in
+            </Link>{" "}
+            to join the conversation.
+          </p>
+        )}
+        <ul className="mt-6 divide-y divide-line border-t border-line">
+          {recipe.comments.map((comment) => (
+            <li key={comment.id} className="flex gap-3 py-4">
+              <Avatar
+                name={comment.authorName}
+                image={comment.authorImage}
+                size={32}
+              />
+              <div className="flex-1">
+                <p className="text-xs">
+                  <span className="font-semibold">
+                    {comment.authorName}
+                    {comment.isOwn && " (you)"}
+                  </span>{" "}
+                  <span className="text-muted">
+                    {timeAgo(comment.createdAt)}
+                    {comment.edited && " · edited"}
+                  </span>
+                </p>
+                {comment.isOwn ? (
+                  <OwnComment id={comment.id} body={comment.body} />
+                ) : (
+                  <p className="mt-1 text-sm whitespace-pre-line">
+                    {comment.body}
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </article>
   );
 }

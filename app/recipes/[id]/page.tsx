@@ -194,7 +194,18 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
       <p className="mt-6 flex items-center gap-3 text-sm">
         <Avatar name={recipe.authorName} image={recipe.authorImage} size={44} />
         <span>
-          By <span className="font-semibold">{recipe.authorName}</span> ·{" "}
+          By{" "}
+          {recipe.authorUsername ? (
+            <Link
+              href={`/cooks/${recipe.authorUsername}`}
+              className="font-semibold underline underline-offset-2"
+            >
+              {recipe.authorName}
+            </Link>
+          ) : (
+            recipe.authorName
+          )}{" "}
+          ·{" "}
           <Link
             href={`/tribes/${recipe.tribeSlug}`}
             className="underline underline-offset-2"

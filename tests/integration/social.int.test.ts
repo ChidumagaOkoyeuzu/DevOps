@@ -1,12 +1,13 @@
 // Copyright 2026 Naija Kitchen team
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
-// Likes, saves and comments against a real database
+// Likes, saves, ratings and comments against a real database
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addComment,
   deleteComment,
+  rateRecipe,
   toggleLike,
   toggleSave,
   updateComment,
@@ -18,10 +19,12 @@ import { makeTribe, makeUser, resetDatabase } from "./helpers";
 
 // Who's "logged in" for each test
 const login = vi.hoisted(() => ({ userId: "amara" }));
+
 vi.mock("@/lib/session", () => ({
   requireUser: async () => ({ id: login.userId }),
   getCurrentUser: async () => ({ id: login.userId }),
 }));
+
 // refresh() only works inside a real request; here it does nothing
 vi.mock("next/cache", () => ({ refresh: () => {} }));
 
@@ -47,12 +50,15 @@ beforeEach(async () => {
 describe("likes", () => {
   it("likes, then unlikes on the second click", async () => {
     const recipe = await makeRecipe("amara");
+
     await toggleLike(recipe.id);
+
     let seen = await getRecipeForViewer(recipe.id, "chidi");
     expect(seen?.likeCount).toBe(1);
     expect(seen?.viewerLiked).toBe(true);
 
     await toggleLike(recipe.id);
+
     seen = await getRecipeForViewer(recipe.id, "chidi");
     expect(seen?.likeCount).toBe(0);
     expect(seen?.viewerLiked).toBe(false);
@@ -60,6 +66,7 @@ describe("likes", () => {
 
   it("refuses a private recipe that isn't yours", async () => {
     const recipe = await makeRecipe("amara", false);
+
     await expect(toggleLike(recipe.id)).rejects.toThrow("Recipe not found");
     expect(await prisma.like.count()).toBe(0);
   });
@@ -68,12 +75,15 @@ describe("likes", () => {
 describe("saves", () => {
   it("adds the recipe to My kitchen, and removes it again", async () => {
     const recipe = await makeRecipe("amara");
+
     await toggleSave(recipe.id);
+
     expect((await getKitchen("chidi")).saved.map((r) => r.id)).toEqual([
       recipe.id,
     ]);
 
     await toggleSave(recipe.id);
+
     expect((await getKitchen("chidi")).saved).toEqual([]);
   });
 });
@@ -124,5 +134,38 @@ describe("comments", () => {
     ).rejects.toThrow("Not your comment");
     await expect(deleteComment(comment.id)).rejects.toThrow("Not your comment");
     expect(await prisma.comment.count()).toBe(1);
+  });
+});
+
+describe("ratings", () => {
+  it("keeps one rating per person, and changes it", async () => {
+    const recipe = await makeRecipe("amara");
+
+    // Amara rates the recipe 4 stars.
+    login.userId = "amara";
+    await rateRecipe(recipe.id, 4);
+
+    // Chidi rates it 5 stars.
+    login.userId = "chidi";
+    await rateRecipe(recipe.id, 5);
+
+    // Amara changes her rating to 3 stars.
+    login.userId = "amara";
+    await rateRecipe(recipe.id, 3);
+
+    const seen = await getRecipeForViewer(recipe.id, "chidi");
+
+    expect(seen?.ratingCount).toBe(2);
+    expect(seen?.averageRating).toBe(4);
+    expect(seen?.viewerStars).toBe(5);
+  });
+
+  it("refuses anything but 1 to 5 whole stars", async () => {
+    const recipe = await makeRecipe("amara");
+
+    await expect(rateRecipe(recipe.id, 6)).rejects.toThrow("1 to 5");
+    await expect(rateRecipe(recipe.id, 2.5)).rejects.toThrow("1 to 5");
+
+    expect(await prisma.rating.count()).toBe(0);
   });
 });

@@ -47,7 +47,22 @@ describe("toSummary", () => {
       totalMinutes: 90,
       isPublic: true,
       createdAt: new Date(0),
+      averageRating: null,
+      ratingCount: 0,
+      likeCount: 0,
     });
+  });
+
+  it("adds up ratings and likes", () => {
+    const summary = toSummary({
+      ...row,
+      ratings: [{ stars: 5 }, { stars: 4 }],
+      _count: { likes: 3 },
+    });
+
+    expect(summary.averageRating).toBe(4.5);
+    expect(summary.ratingCount).toBe(2);
+    expect(summary.likeCount).toBe(3);
   });
 
   it("shows the cook's full name when there is one", () => {
@@ -125,6 +140,13 @@ describe("getRecipeForViewer", () => {
       { quantity: null, unit: null, name: "oil, for frying" },
     ],
     steps: [{ instruction: "Soak the rice" }, { instruction: "Blend it" }],
+    likes: [{ userId: "amara" }],
+    favourites: [],
+    ratings: [
+      { stars: 4, userId: "amara" },
+      { stars: 5, userId: "funke" },
+    ],
+    _count: { likes: 3 },
   };
 
   it("returns null when the recipe doesn't exist", async () => {
@@ -157,6 +179,13 @@ describe("getRecipeForViewer", () => {
     expect(result?.isOwn).toBe(true);
     expect(result?.authorName).toBe("amaracooks");
     expect(result?.authorImage).toBeNull();
+
+    expect(result?.likeCount).toBe(3);
+    expect(result?.viewerLiked).toBe(true);
+    expect(result?.viewerSaved).toBe(false);
+    expect(result?.averageRating).toBe(4.5);
+    expect(result?.ratingCount).toBe(2);
+    expect(result?.viewerStars).toBe(4);
   });
 });
 
@@ -177,6 +206,10 @@ describe("getRecipeForViewer for someone else", () => {
       dietary: [],
       ingredients: [],
       steps: [],
+      likes: [],
+      favourites: [],
+      ratings: [],
+      _count: { likes: 0 },
     });
 
     expect((await getRecipeForViewer("r2", "chidi"))?.isOwn).toBe(false);

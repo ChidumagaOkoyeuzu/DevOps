@@ -6,6 +6,7 @@
 import type { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { totalMinutes, type IngredientLine } from "@/lib/format";
+import { averageStars } from "@/lib/ratings";
 
 // What a recipe card needs
 export type RecipeSummary = {
@@ -19,6 +20,9 @@ export type RecipeSummary = {
   totalMinutes: number | null;
   isPublic: boolean;
   createdAt: Date;
+  averageRating: number | null;
+  ratingCount: number;
+  likeCount: number;
 };
 
 // The columns a card needs, shared by every list of recipes
@@ -42,6 +46,8 @@ export const SUMMARY_SELECT = {
     take: 1,
     select: { url: true },
   },
+  ratings: { select: { stars: true } },
+  _count: { select: { likes: true } },
 } satisfies Prisma.RecipeSelect;
 
 type SummaryRow = {
@@ -58,6 +64,8 @@ type SummaryRow = {
     lastName?: string | null;
   };
   photos: { url: string }[];
+  ratings?: { stars: number }[];
+  _count?: { likes: number };
 };
 
 // "Amara Okafor", falling back to the username
@@ -76,6 +84,8 @@ export function displayName(person: {
 
 // Turns a database row into card data
 export function toSummary(row: SummaryRow): RecipeSummary {
+  const stars = (row.ratings ?? []).map((rating) => rating.stars);
+
   return {
     id: row.id,
     title: row.title,
@@ -87,6 +97,9 @@ export function toSummary(row: SummaryRow): RecipeSummary {
     totalMinutes: totalMinutes(row.prepMinutes, row.cookMinutes),
     isPublic: row.isPublic ?? true,
     createdAt: row.createdAt ?? new Date(0),
+    averageRating: averageStars(stars),
+    ratingCount: stars.length,
+    likeCount: row._count?.likes ?? 0,
   };
 }
 
@@ -140,6 +153,9 @@ export type RecipeDetail = {
   ingredients: IngredientLine[];
   steps: string[];
   dietary: string[];
+  averageRating: number | null;
+  ratingCount: number;
+  viewerStars: number | null;
   likeCount: number;
   viewerLiked: boolean; // the viewer has liked it
   viewerSaved: boolean; // the viewer has saved it to My kitchen
@@ -186,6 +202,7 @@ export async function getRecipeForViewer(
       steps: {
         orderBy: { position: "asc" },
       },
+      ratings: { select: { stars: true, userId: true } },
       // Only this viewer's like and save, to know if the buttons are on
       likes: {
         where: { userId: viewer },
@@ -220,6 +237,8 @@ export async function getRecipeForViewer(
     return null;
   }
 
+  const ratings = recipe.ratings ?? [];
+
   return {
     id: recipe.id,
     title: recipe.title,
@@ -249,6 +268,11 @@ export async function getRecipeForViewer(
 
     // Return cleaned dietary labels
     dietary: recipe.dietary ?? [],
+
+    averageRating: averageStars(ratings.map((rating) => rating.stars)),
+    ratingCount: ratings.length,
+    viewerStars:
+      ratings.find((rating) => rating.userId === viewerId)?.stars ?? null,
 
     likeCount: recipe._count?.likes ?? 0,
     viewerLiked: (recipe.likes ?? []).length > 0,

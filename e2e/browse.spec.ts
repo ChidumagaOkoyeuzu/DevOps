@@ -41,11 +41,10 @@ test.describe("browsing as a guest", { tag: "@live" }, () => {
     await page.goto("/recipes?q=egusi");
     await expect(page.locator("main")).toContainText(/egusi/i);
     await page.goto("/recipes?tribe=hausa");
-    const tribes = await page
-      .locator("main ul li a[href^='/recipes/']")
-      .allInnerTexts();
-    expect(tribes.length).toBeGreaterThan(0);
-    for (const card of tribes) expect(card).toContain("Hausa");
+    const cards = page.locator("main ul li a[href^='/recipes/']");
+    await expect(cards.first()).toBeVisible();
+    for (const card of await cards.allInnerTexts())
+      expect(card).toContain("Hausa");
   });
 
   test("a guest is sent to log in from My kitchen", async ({ page }) => {

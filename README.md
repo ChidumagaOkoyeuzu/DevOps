@@ -69,6 +69,17 @@ You need Node.js 20 or newer, and access to our Neon project.
 
 Never commit `.env`. It holds your database password.
 
+## Running the tests
+
+| Command | What it tests |
+|---|---|
+| `npm test` | Unit tests (no database needed) |
+| `npm run test:coverage` | The same, with the coverage report (must stay at 70% or more) |
+| `npm run test:integration` | Server code against a real database. Only runs against a database on your own computer (`localhost`), because it empties it |
+| `npm run test:e2e` | A real browser clicking through the built app. Run `npx playwright install chromium` once, then `npm run build` before each run. It uses the database in your `.env` and adds test accounts to it |
+
+CI runs all four on every pull request.
+
 ## Environments
 
 | Environment | Branch | Address | Database (Neon branch) |
@@ -86,7 +97,7 @@ The live site only updates when the tests pass:
 
 1. A release PR from `develop` into `main` needs green checks and an approval before it can merge.
 2. Merging starts the checks again on `main`, and Vercel builds the new version at the same time.
-3. Vercel's **Deployment Checks** hold the new version back until "Lint, format and build" and "Integration tests (real database)" pass on that commit. If one fails, the old version stays live.
+3. Vercel's **Deployment Checks** hold the new version back until "Lint, format and build", "Integration tests (real database)" and "End-to-end tests (browser)" pass on that commit. If one fails, the old version stays live.
 4. Once they pass, Vercel switches the live address to the new version.
 
 **If a release breaks the live site:**

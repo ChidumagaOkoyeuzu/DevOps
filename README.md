@@ -27,6 +27,7 @@ Built by Nathan, Chidumaga, Frank and Vic for COM619 DevOps at Solent University
 - Create, edit and delete own recipes, with ingredients, steps and photos
 - Make a recipe public or private
 - Like and favourite recipes
+- Rate recipes from 1 to 5 stars
 - Add, edit and delete own comments
 
 **Our extras**
@@ -34,7 +35,7 @@ Built by Nathan, Chidumaga, Frank and Vic for COM619 DevOps at Solent University
 - A page for each tribe
 - Starter recipes loaded in, so the site isn't empty
 
-**Left out on purpose (future work):** ratings, following/feed, meal planner, admin dashboard, password reset, social login.
+**Left out on purpose (future work):** following/feed, meal planner, admin dashboard, password reset, social login.
 
 ## Running it locally
 

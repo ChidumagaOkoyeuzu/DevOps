@@ -47,7 +47,22 @@ describe("toSummary", () => {
       totalMinutes: 90,
       isPublic: true,
       createdAt: new Date(0),
+      averageRating: null,
+      ratingCount: 0,
+      likeCount: 0,
     });
+  });
+
+  it("adds up ratings and likes", () => {
+    const summary = toSummary({
+      ...row,
+      ratings: [{ stars: 5 }, { stars: 4 }],
+      _count: { likes: 3 },
+    });
+
+    expect(summary.averageRating).toBe(4.5);
+    expect(summary.ratingCount).toBe(2);
+    expect(summary.likeCount).toBe(3);
   });
 
   it("shows the cook's full name when there is one", () => {
@@ -125,6 +140,13 @@ describe("getRecipeForViewer", () => {
       { quantity: null, unit: null, name: "oil, for frying" },
     ],
     steps: [{ instruction: "Soak the rice" }, { instruction: "Blend it" }],
+    likes: [{ userId: "amara" }],
+    favourites: [],
+    ratings: [
+      { stars: 4, userId: "amara" },
+      { stars: 5, userId: "funke" },
+    ],
+    _count: { likes: 3 },
   };
 
   it("returns null when the recipe doesn't exist", async () => {
@@ -157,6 +179,13 @@ describe("getRecipeForViewer", () => {
     expect(result?.isOwn).toBe(true);
     expect(result?.authorName).toBe("amaracooks");
     expect(result?.authorImage).toBeNull();
+
+    expect(result?.likeCount).toBe(3);
+    expect(result?.viewerLiked).toBe(true);
+    expect(result?.viewerSaved).toBe(false);
+    expect(result?.averageRating).toBe(4.5);
+    expect(result?.ratingCount).toBe(2);
+    expect(result?.viewerStars).toBe(4);
   });
 });
 
@@ -177,10 +206,56 @@ describe("getRecipeForViewer for someone else", () => {
       dietary: [],
       ingredients: [],
       steps: [],
+      likes: [],
+      favourites: [],
+      ratings: [],
+      _count: { likes: 0 },
     });
 
     expect((await getRecipeForViewer("r2", "chidi"))?.isOwn).toBe(false);
     expect((await getRecipeForViewer("r2", null))?.isOwn).toBe(false);
+  });
+});
+
+describe("getRecipeForViewer comments", () => {
+  const now = new Date("2026-11-25T12:00:00Z");
+  const comment = (id: string, userId: string, editedAfterMs: number) => ({
+    id,
+    body: "Lovely",
+    createdAt: now,
+    updatedAt: new Date(now.getTime() + editedAfterMs),
+    user: {
+      id: userId,
+      username: userId,
+      firstName: "Amara",
+      lastName: "Okafor",
+      image: null,
+    },
+  });
+
+  it("marks your own comments and edited ones", async () => {
+    db.recipe.findUnique.mockResolvedValue({
+      id: "r4",
+      title: "Egusi",
+      description: null,
+      isPublic: true,
+      authorId: "chidi",
+      prepMinutes: null,
+      cookMinutes: null,
+      servings: null,
+      tribe: { name: "Igbo", slug: "igbo" },
+      author: { username: "chidi" },
+      photos: [],
+      dietary: [],
+      ingredients: [],
+      steps: [],
+      comments: [comment("c1", "amara", 60_000), comment("c2", "funke", 0)],
+    });
+    const recipe = await getRecipeForViewer("r4", "amara");
+    expect(recipe?.comments).toMatchObject([
+      { id: "c1", isOwn: true, edited: true, authorName: "Amara Okafor" },
+      { id: "c2", isOwn: false, edited: false },
+    ]);
   });
 });
 

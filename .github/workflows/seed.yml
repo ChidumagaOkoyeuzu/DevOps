@@ -1,0 +1,43 @@
+name: Seed the demo data
+
+# Run by hand: Actions → "Seed the demo data" → Run workflow → pick staging or production.
+# Loads the starter recipes, community cooks, ratings, likes and comments.
+on:
+  workflow_dispatch:
+    inputs:
+      database:
+        description: Which database to fill
+        type: choice
+        options: [staging, production]
+        default: staging
+
+jobs:
+  seed:
+    name: Seed the demo data
+    runs-on: ubuntu-latest
+    # Uses that environment's DATABASE_URL secret, the same one the migrate job uses
+    environment: ${{ inputs.database }}
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_POOLED: ${{ secrets.DATABASE_URL }}
+      # No demo password on a shared database
+      SEED_SKIP_DEMO_LOGIN: "true"
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Make sure the tables are up to date
+        run: npx prisma migrate deploy
+
+      - name: Load the demo data
+        run: npx prisma db seed

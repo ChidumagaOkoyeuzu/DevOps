@@ -13,6 +13,15 @@ export const auth = betterAuth({
   // Sign up and log in with email (or username) and password
   emailAndPassword: { enabled: true, minPasswordLength: 8 },
 
+  // Better Auth slows down repeated log ins and sign ups on the live site.
+  // The end-to-end tests sign up several people in a few seconds, so their
+  // test server turns it off. Never set E2E_NO_RATE_LIMIT on Vercel.
+  rateLimit: {
+    enabled:
+      process.env.NODE_ENV === "production" &&
+      process.env.E2E_NO_RATE_LIMIT !== "true",
+  },
+
   user: {
     // Better Auth's "name" is stored in our firstName column (see PR #50)
     fields: { name: "firstName" },

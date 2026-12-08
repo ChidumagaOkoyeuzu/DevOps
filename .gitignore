@@ -51,3 +51,8 @@ next-env.d.ts
 .agents/
 skills-lock.json
 !.env.example
+
+# Playwright results (npm run test:e2e)
+/test-results
+/playwright-report
+/blob-report

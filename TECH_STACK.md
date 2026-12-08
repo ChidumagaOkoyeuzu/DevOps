@@ -16,8 +16,8 @@ Naija Kitchen runs as one Next.js app on Vercel. This file lists what we use and
 | Testing | **Vitest** (+ next-test-api-route-handler), **Playwright** | Unit tests, API tests and coverage; full browser tests |
 | CI | **GitHub Actions** | Runs lint, tests and the build on every PR and push |
 | Hosting | **Vercel** | `main` goes live, `develop` is staging, and every PR gets a preview link |
-| Live checks | **Checkly** | Runs our Playwright tests and API checks on the live site every hour and alerts us if one fails |
-| Errors and logs | **Sentry** | Catches errors real users hit, keeps logs for 30 days, and records how fast pages and API calls are |
+| Live checks | **GitHub Actions + Playwright** | Every hour, checks the API and runs our read-only browser tests against the live and staging sites; opens an issue if live fails |
+| Logs | **Vercel logs** | Our structured logs (`lib/log.ts`: one JSON line per event, secrets hidden) and every request, searchable in Vercel |
 | Analytics | **Vercel Web Analytics + Speed Insights** | Shows visitor numbers and page speed in the Vercel dashboard |
 | Design | **Figma** | Mockups and style guide |
 
@@ -29,8 +29,8 @@ flowchart LR
   user -->|photo upload| cdn["Cloudinary"]
   next -->|Better Auth checks session| next
   next -->|Prisma| db[("PostgreSQL<br/>(Neon)")]
-  checkly["Checkly"] -.->|hourly checks| next
-  next -.->|errors and logs| sentry["Sentry"]
+  checks["Live checks<br/>(GitHub Actions)"] -.->|hourly checks| next
+  next -.->|logs, visits, speed| vercel["Vercel logs<br/>and Analytics"]
 ```
 
 Example, creating a recipe:
@@ -104,15 +104,15 @@ Made by the Next.js team, so it runs Next.js with almost no setup. It deploys au
 **Trade-off:** we depend on one provider, and the free tier has usage limits.
 [vercel.com](https://vercel.com/) · [Next.js on Vercel](https://vercel.com/docs/frameworks/nextjs)
 
-### Monitoring and logging: Checkly + Sentry + Vercel Analytics
-Our tests only check the code before it goes live. These tools watch the live site after.
-- **Checkly** reruns our Playwright tests and API checks on the live site every hour and emails or Slacks us if something breaks. We write each test once and use it twice: in CI and on the live site.
-- **Sentry** records errors real users hit, keeps logs for 30 days and tracks how fast pages and API calls are. We need it because Vercel's free plan only keeps 1 hour of logs, and sending logs elsewhere (drains) needs the paid plan.
-- **Vercel Web Analytics + Speed Insights** are built into Vercel and show visits and page speed.
+### Monitoring and logging: GitHub Actions live checks + Vercel logs and Analytics
+Our tests only check the code before it goes live. These watch the live site after.
+- **Live checks** (`.github/workflows/live-checks.yml`): every hour GitHub Actions calls `/api/health`, `/` and `/recipes` on the live and staging sites, records the status and response time in the run summary, then runs our Playwright tests tagged `@live` (read-only: browse, search, open a recipe, guests sent to log in) against each site. If the live site fails, it opens a "Live site check failed" issue on the board. We write each test once and use it twice: in CI and on the live site.
+- **Vercel Web Analytics + Speed Insights** show visits and real visitors' page speed (Core Web Vitals) in the Vercel dashboard.
+- **Vercel logs** keep every request and our structured log lines (`lib/log.ts`), searchable by level and event.
 
-In short: Checkly tells us something broke, Sentry tells us why. All three are free.
-**Trade-off:** Checkly and Sentry only allow 1 user on the free plan, so one of us owns each account and alerts go to the team chat. Checkly's free plan covers about one browser check per hour.
-[checklyhq.com](https://www.checklyhq.com/) · [sentry.io](https://sentry.io/) · [Vercel Analytics](https://vercel.com/docs/analytics) · [Vercel free plan limits](https://vercel.com/docs/plans/hobby)
+**Why not Checkly and Sentry (our first plan):** both need new accounts, keys and a single owner on their free plans, and Sprint 3 was a week long. GitHub Actions and Vercel need no new accounts and use tools we already run.
+**Trade-off:** checks run hourly at most (GitHub may delay scheduled runs a little), and Vercel's free plan only keeps about an hour of logs, so a problem has to be looked at soon after the alert.
+[GitHub Actions schedule](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule) · [Vercel Analytics](https://vercel.com/docs/analytics) · [Speed Insights](https://vercel.com/docs/speed-insights) · [Vercel free plan limits](https://vercel.com/docs/plans/hobby)
 
 ## Environments
 
@@ -136,7 +136,3 @@ Never commit secrets. Every variable the app needs is listed, without real value
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary account |
 | `CLOUDINARY_API_KEY` | Cloudinary account |
 | `CLOUDINARY_API_SECRET` | Signs uploads (server only, never sent to the browser) |
-| `NEXT_PUBLIC_SENTRY_DSN` | Tells the app where to send errors and logs in Sentry |
-| `SENTRY_AUTH_TOKEN` | Lets the build upload source maps to Sentry (CI and Vercel only) |
-| `CHECKLY_API_KEY` | Lets CI deploy our checks to Checkly |
-| `CHECKLY_ACCOUNT_ID` | Our Checkly account |

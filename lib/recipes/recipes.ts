@@ -123,6 +123,17 @@ export async function getPublicRecipes(): Promise<RecipeSummary[]> {
   return getRecipeSummaries({ isPublic: true });
 }
 
+export type RecipeComment = {
+  id: string;
+  body: string;
+  createdAt: Date;
+  edited: boolean;
+  authorName: string;
+  authorUsername: string | null;
+  authorImage: string | null;
+  isOwn: boolean;
+};
+
 // Everything the recipe page shows
 export type RecipeDetail = {
   id: string;
@@ -146,8 +157,9 @@ export type RecipeDetail = {
   ratingCount: number;
   viewerStars: number | null;
   likeCount: number;
-  viewerLiked: boolean;
-  viewerSaved: boolean;
+  viewerLiked: boolean; // the viewer has liked it
+  viewerSaved: boolean; // the viewer has saved it to My kitchen
+  comments: RecipeComment[]; // newest first
 };
 
 // Public recipes are for everyone; private ones only for the person who wrote them
@@ -200,6 +212,20 @@ export async function getRecipeForViewer(
         where: { userId: viewer },
         select: { userId: true },
       },
+      comments: {
+        orderBy: { createdAt: "desc" },
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true,
+              firstName: true,
+              lastName: true,
+              image: true,
+            },
+          },
+        },
+      },
       _count: {
         select: { likes: true },
       },
@@ -251,6 +277,17 @@ export async function getRecipeForViewer(
     likeCount: recipe._count?.likes ?? 0,
     viewerLiked: (recipe.likes ?? []).length > 0,
     viewerSaved: (recipe.favourites ?? []).length > 0,
+    comments: (recipe.comments ?? []).map((comment) => ({
+      id: comment.id,
+      body: comment.body,
+      createdAt: comment.createdAt,
+      // Saved more than a second after it was written means it was edited
+      edited: comment.updatedAt.getTime() - comment.createdAt.getTime() > 1000,
+      authorName: displayName(comment.user),
+      authorUsername: comment.user.username,
+      authorImage: comment.user.image,
+      isOwn: comment.user.id === viewerId,
+    })),
   };
 }
 

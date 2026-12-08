@@ -4,7 +4,14 @@
 // Likes, saves, ratings and comments against a real database
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { rateRecipe, toggleLike, toggleSave } from "@/app/actions/social";
+import {
+  addComment,
+  deleteComment,
+  rateRecipe,
+  toggleLike,
+  toggleSave,
+  updateComment,
+} from "@/app/actions/social";
 import { getKitchen } from "@/lib/kitchen";
 import { prisma } from "@/lib/prisma";
 import { getRecipeForViewer } from "@/lib/recipes/recipes";
@@ -78,6 +85,55 @@ describe("saves", () => {
     await toggleSave(recipe.id);
 
     expect((await getKitchen("chidi")).saved).toEqual([]);
+  });
+});
+
+// A comment form as the browser sends it
+function commentForm(body: string): FormData {
+  const data = new FormData();
+  data.append("body", body);
+  return data;
+}
+
+describe("comments", () => {
+  it("adds, edits and deletes your own comment", async () => {
+    const recipe = await makeRecipe("amara");
+    const added = await addComment(recipe.id, {}, commentForm("  Lovely  "));
+    expect(added.done).toBeTruthy();
+    const comment = await prisma.comment.findFirstOrThrow();
+    expect(comment.body).toBe("Lovely");
+
+    await updateComment(comment.id, {}, commentForm("Even better"));
+    expect(
+      (await prisma.comment.findUniqueOrThrow({ where: { id: comment.id } }))
+        .body,
+    ).toBe("Even better");
+
+    await deleteComment(comment.id);
+    expect(await prisma.comment.count()).toBe(0);
+  });
+
+  it("explains an empty or too long comment and saves nothing", async () => {
+    const recipe = await makeRecipe("amara");
+    expect((await addComment(recipe.id, {}, commentForm("  "))).error).toBe(
+      "Write something first",
+    );
+    expect(
+      (await addComment(recipe.id, {}, commentForm("x".repeat(1001)))).error,
+    ).toBe("Keep it under 1000 characters");
+    expect(await prisma.comment.count()).toBe(0);
+  });
+
+  it("won't let you change or delete someone else's comment", async () => {
+    const recipe = await makeRecipe("amara");
+    await addComment(recipe.id, {}, commentForm("Mine"));
+    const comment = await prisma.comment.findFirstOrThrow();
+    login.userId = "amara";
+    await expect(
+      updateComment(comment.id, {}, commentForm("Changed")),
+    ).rejects.toThrow("Not your comment");
+    await expect(deleteComment(comment.id)).rejects.toThrow("Not your comment");
+    expect(await prisma.comment.count()).toBe(1);
   });
 });
 

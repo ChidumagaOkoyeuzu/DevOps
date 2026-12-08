@@ -70,17 +70,60 @@ export async function getProfileById(
   };
 }
 
-// Everything on My kitchen: your own recipes and the ones you saved
+// A cook's public page: their profile and public recipes
+export async function getCook(username: string) {
+  const user = await prisma.user.findUnique({ where: { username } });
+  if (!user) return null;
+  const recipes = await getRecipeSummaries({
+    authorId: user.id,
+    isPublic: true,
+  });
+  return {
+    name: displayName(user),
+    username: user.username,
+    bio: user.bio,
+    image: user.image,
+    recipes,
+  };
+}
+
+export type KitchenComment = {
+  id: string;
+  body: string;
+  createdAt: Date;
+  recipeId: string;
+  recipeTitle: string;
+  recipePhoto: string | null;
+};
+
+// Everything on My kitchen: own recipes, saved recipes and comments
 export async function getKitchen(userId: string): Promise<{
   recipes: RecipeSummary[];
   saved: RecipeSummary[];
+  comments: KitchenComment[];
 }> {
-  const [recipes, favourites] = await Promise.all([
+  const [recipes, favourites, comments] = await Promise.all([
     getRecipeSummaries({ authorId: userId }),
     prisma.favourite.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
       select: { recipe: { select: { ...SUMMARY_SELECT, authorId: true } } },
+    }),
+    prisma.comment.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        body: true,
+        createdAt: true,
+        recipe: {
+          select: {
+            id: true,
+            title: true,
+            photos: { orderBy: { position: "asc" }, take: 1 },
+          },
+        },
+      },
     }),
   ]);
   return {
@@ -90,6 +133,14 @@ export async function getKitchen(userId: string): Promise<{
       .map((favourite) => favourite.recipe)
       .filter((recipe) => recipe.isPublic || recipe.authorId === userId)
       .map(toSummary),
+    comments: comments.map((comment) => ({
+      id: comment.id,
+      body: comment.body,
+      createdAt: comment.createdAt,
+      recipeId: comment.recipe.id,
+      recipeTitle: comment.recipe.title,
+      recipePhoto: comment.recipe.photos[0]?.url ?? null,
+    })),
   };
 }
 

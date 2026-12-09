@@ -23,6 +23,7 @@ export default function AccountPage() {
       <Suspense
         fallback={
           <div
+            role="status"
             aria-label="Loading profile"
             className="mt-8 h-96 animate-pulse bg-line"
           />

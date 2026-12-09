@@ -22,6 +22,7 @@ export default function EditRecipePage({ params }: EditRecipePageProps) {
       <Suspense
         fallback={
           <div
+            role="status"
             aria-label="Loading form"
             className="h-96 animate-pulse bg-line"
           />

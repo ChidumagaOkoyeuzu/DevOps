@@ -58,7 +58,7 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
   const logInHref = `/log-in?next=${encodeURIComponent(`/recipes/${id}`)}`;
 
   return (
-    <article className="mx-auto w-full max-w-5xl px-4 py-10">
+    <main className="mx-auto w-full max-w-5xl px-4 py-10">
       <div className="mx-auto max-w-md">
         <SearchBox showLabel />
       </div>
@@ -321,7 +321,7 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
           ))}
         </ul>
       </section>
-    </article>
+    </main>
   );
 }
 

@@ -76,7 +76,7 @@ Never commit `.env`. It holds your database password.
 | `npm test` | Unit tests (no database needed) |
 | `npm run test:coverage` | The same, with the coverage report (must stay at 70% or more) |
 | `npm run test:integration` | Server code against a real database. Only runs against a database on your own computer (`localhost`), because it empties it |
-| `npm run test:e2e` | A real browser clicking through the built app. Run `npx playwright install chromium` once, then `npm run build` before each run. It uses the database in your `.env` and adds test accounts to it |
+| `npm run test:e2e` | A real browser clicking through the built app, plus automatic accessibility checks (axe). Run `npx playwright install chromium` once, then `npm run build` before each run. It uses the database in your `.env` and adds test accounts to it |
 
 CI runs all four on every pull request.
 

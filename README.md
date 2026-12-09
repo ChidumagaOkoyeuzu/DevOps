@@ -106,6 +106,16 @@ The live site only updates when the tests pass:
 2. Then fix it properly: open a PR into `develop` that reverts or fixes the change (`git revert <commit>` for a whole PR), and release again. Vercel keeps the rolled-back version live until a new release is promoted.
 3. Database changes are not rolled back automatically. If the bad release added a migration, the fix is a new migration that undoes it, never editing an old one.
 
+## Monitoring
+
+| What | Where |
+|---|---|
+| Live checks (every hour: API, response times, browser checks on live and staging) | [Actions → Live checks](https://github.com/ChidumagaOkoyeuzu/DevOps/actions/workflows/live-checks.yml) |
+| Alerts | An open issue titled "Live site check failed" on the board |
+| Visits | Vercel → `naija-kitchen` → **Analytics** |
+| Page speed from real visitors | Vercel → `naija-kitchen` → **Speed Insights** |
+| Logs (requests and our `lib/log.ts` events) | Vercel → `naija-kitchen` → **Logs** |
+
 ## Project docs
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how we branch, review and release

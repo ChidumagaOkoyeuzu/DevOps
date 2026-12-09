@@ -29,6 +29,8 @@ test.describe("pages a guest sees", () => {
   test("a recipe page has no accessibility problems", async ({ page }) => {
     await page.goto("/recipes");
     await page.locator("main ul li a[href^='/recipes/']").first().click();
+    await page.waitForURL(/\/recipes\/[^/]+$/);
+    await expect(page.locator(".animate-pulse")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await problems(page)).toEqual([]);
   });
@@ -41,6 +43,10 @@ test("member pages have no accessibility problems, in light and dark mode", asyn
   for (const theme of ["light", "dark"]) {
     for (const path of ["/kitchen", "/recipes/new", "/account", "/recipes"]) {
       await page.goto(path);
+      await expect(
+        page.getByRole("heading", { level: 1 }),
+        `${theme} ${path} should have an h1`,
+      ).toBeVisible();
       await page.evaluate((t) => {
         document.documentElement.setAttribute("data-theme", t);
       }, theme);

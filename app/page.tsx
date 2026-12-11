@@ -1,69 +1,210 @@
-import Image from "next/image";
+// Copyright 2026 Naija Kitchen team
+// Licensed under the Apache License, Version 2.0 (see LICENSE)
 
-export default function Home() {
+import Image from "next/image";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { RecipeGridSkeleton } from "@/components/recipe-card";
+import { SearchBox } from "@/components/search-box";
+import { COOK_TIMES } from "@/lib/recipes/browse";
+import { DIETARY_TAGS } from "@/lib/recipes/dietary";
+import { getTribeCollections } from "@/lib/kitchen";
+
+// One dropdown in the menu under the big logo
+function MenuDropdown({
+  label,
+  links,
+}: {
+  label: string;
+  links: { href: string; label: string }[];
+}) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <details className="relative">
+      <summary className="flex cursor-pointer list-none items-center gap-1 hover:underline">
+        {label}
+        <span aria-hidden="true" className="text-brand">
+          ▾
+        </span>
+      </summary>
+      <ul className="absolute left-0 z-10 mt-2 w-48 border border-line bg-surface p-2 text-left shadow-lg">
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className="block px-3 py-2 hover:bg-line">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+const TRIBE_LINKS = [
+  { href: "/tribes/yoruba", label: "Yoruba" },
+  { href: "/tribes/igbo", label: "Igbo" },
+  { href: "/tribes/hausa", label: "Hausa" },
+  { href: "/tribes/efik-ibibio", label: "Efik & Ibibio" },
+];
+
+export default function HomePage() {
+  return (
+    <main className="mx-auto w-full max-w-5xl px-4 py-10">
+      {/* Big logo, menu and search, as in the Figma home page */}
+      <div className="flex flex-col items-center gap-6 text-center">
+        <p className="font-heading text-5xl text-ink-strong sm:text-6xl">
+          <span className="font-bold text-brand">naija</span>KITCHEN
+        </p>
+        <nav aria-label="Recipe menu" className="text-sm">
+          <ul className="flex flex-wrap justify-center gap-6">
+            <li>
+              <MenuDropdown label="Tribe" links={TRIBE_LINKS} />
+            </li>
+            <li>
+              <MenuDropdown
+                label="Dietary"
+                links={DIETARY_TAGS.map((tag) => ({
+                  href: `/recipes?dietary=${tag.slug}`,
+                  label: tag.label,
+                }))}
+              />
+            </li>
+            <li>
+              <MenuDropdown
+                label="Cook time"
+                links={COOK_TIMES.map((time) => ({
+                  href: `/recipes?time=${time.value}`,
+                  label: time.label,
+                }))}
+              />
+            </li>
+          </ul>
+        </nav>
+        <div className="w-full max-w-md">
+          <SearchBox showLabel />
+        </div>
+      </div>
+
+      {/* Recipe inspiration banner */}
+      <section className="relative mt-10 overflow-hidden">
+        <div className="relative aspect-[16/9] w-full bg-line sm:aspect-[2/1]">
+          <Image
+            src="/images/jollof-banner.jpg"
+            alt="A pan of jollof rice with goat meat"
+            fill
+            priority
+            sizes="(min-width: 1024px) 1024px, 100vw"
+            className="object-cover"
+          />
+        </div>
+        <div className="bg-footer p-6 text-white sm:absolute sm:bottom-6 sm:left-6 sm:max-w-md sm:bg-black/80">
+          <h1 className="text-2xl">Recipe inspiration</h1>
+          <p className="mt-2 text-sm text-white/90">
+            From classics to modern twists and spins on these classics, whether
+            it&apos;s your first time in the kitchen or you&apos;re an OG,
+            we&apos;ve got just the recipe for you.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      </section>
+
+      {/* Collections: three small tiles, then two big ones (Figma mosaic) */}
+      <section aria-labelledby="collections-heading" className="mt-12">
+        <h2 id="collections-heading" className="text-2xl text-ink-strong">
+          Most popular recipe collections this week
+        </h2>
+        <Suspense fallback={<RecipeGridSkeleton count={3} />}>
+          <Collections />
+        </Suspense>
+      </section>
+    </main>
+  );
+}
+
+type CollectionCard = {
+  href: string;
+  title: string;
+  photoUrl: string | null;
+  badge?: string;
+  dark?: boolean;
+};
+
+// One collection tile. Big tiles sit two to a row, like the Figma home page.
+function Collection({ card, big }: { card: CollectionCard; big: boolean }) {
+  return (
+    <Link
+      href={card.href}
+      className={`group flex h-full flex-col overflow-hidden border border-line ${card.dark ? "bg-footer text-white" : "bg-surface text-ink-strong"}`}
+    >
+      <div
+        className={`relative bg-line ${big ? "aspect-[16/10]" : "aspect-[4/3]"}`}
+      >
+        {card.photoUrl && (
+          <Image
+            src={card.photoUrl}
+            alt=""
+            fill
+            sizes={
+              big
+                ? "(min-width: 1024px) 50vw, 100vw"
+                : "(min-width: 1024px) 33vw, 50vw"
+            }
+            className="object-cover"
+          />
+        )}
+        {card.badge && (
+          <span className="absolute right-3 top-3 bg-premium px-3 py-1 text-xs font-bold text-black">
+            {card.badge}
+          </span>
+        )}
+      </div>
+      <p
+        className={`font-heading font-semibold group-hover:underline ${big ? "p-5 text-lg" : "p-4"}`}
+      >
+        {card.title}
+      </p>
+    </Link>
+  );
+}
+
+async function Collections() {
+  await connection(); // read the database on each visit, not at build time
+  // Party jollof rice's photo is the banner's, so the Yoruba tile picks another dish
+  const tribes = await getTribeCollections([
+    "/images/recipes/party-jollof-rice.jpg",
+  ]);
+  const cards: CollectionCard[] = [
+    {
+      href: "/recipes?sort=newest",
+      title: "Just landed: the newest recipes from our cooks",
+      photoUrl: "/images/premium-dishes.jpg",
+      badge: "New",
+      dark: true,
+    },
+    ...tribes.map((tribe) => ({
+      href: `/tribes/${tribe.slug}`,
+      title: `${tribe.name} recipes`,
+      photoUrl: tribe.photoUrl,
+    })),
+  ];
+  // Three small tiles, then the last two as big tiles: the Figma mosaic
+  const bigFrom = Math.max(0, cards.length - 2);
+  return (
+    <ul className="mt-6 grid grid-cols-2 gap-6 lg:grid-cols-6">
+      {cards.map((card, index) => {
+        const big = index >= bigFrom;
+        return (
+          <li
+            key={card.href}
+            className={
+              big
+                ? "col-span-2 lg:col-span-3"
+                : "col-span-2 sm:col-span-1 lg:col-span-2"
+            }
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            <Collection card={card} big={big} />
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -29,6 +29,7 @@ export default function NewRecipePage() {
       <Suspense
         fallback={
           <div
+            role="status"
             aria-label="Loading form"
             className="mt-8 h-96 animate-pulse bg-line"
           />

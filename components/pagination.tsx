@@ -25,7 +25,9 @@ export function Pagination({
           Previous
         </Link>
       ) : (
-        <span className={`${BOX} text-muted opacity-50`}>Previous</span>
+        <span aria-disabled="true" className={`${BOX} text-muted`}>
+          Previous
+        </span>
       )}
       {pages.map((number) => (
         <Link
@@ -42,7 +44,9 @@ export function Pagination({
           Next
         </Link>
       ) : (
-        <span className={`${BOX} text-muted opacity-50`}>Next</span>
+        <span aria-disabled="true" className={`${BOX} text-muted`}>
+          Next
+        </span>
       )}
     </nav>
   );

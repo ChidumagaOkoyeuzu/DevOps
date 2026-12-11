@@ -1,0 +1,81 @@
+name: Live checks
+
+# Monitoring: every hour, a real browser and the API checks the live and staging sites.
+# The run history (Actions → Live checks) records when each check passed and how long the site took.
+# If the live site fails, this opens an issue on the board (one at a time) so the team sees it.
+on:
+  schedule:
+    - cron: "17 * * * *" # every hour, at 17 minutes past
+  workflow_dispatch: # or run it by hand from the Actions tab
+
+permissions:
+  contents: read
+  issues: write # to open the "Live site check failed" issue
+
+jobs:
+  check:
+    name: Check ${{ matrix.site.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        site:
+          - name: live
+            url: https://naija-kitchen-solent.vercel.app
+          - name: staging
+            url: https://naija-kitchen-staging.vercel.app
+    env:
+      E2E_BASE_URL: ${{ matrix.site.url }}
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: API check and response times
+        run: |
+          echo "## ${{ matrix.site.name }}: ${{ matrix.site.url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Page | Status | Time (s) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          for path in /api/health / /recipes; do
+            result=$(curl -s -o /dev/null -w "%{http_code} %{time_total}" "$E2E_BASE_URL$path")
+            echo "| $path | ${result% *} | ${result#* } |" >> "$GITHUB_STEP_SUMMARY"
+            [ "${result% *}" = "200" ] || failed=1
+          done
+          exit $failed
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser checks (read-only)
+        run: npx playwright test --grep @live
+
+      - name: Save the report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-checks-${{ matrix.site.name }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Open an issue if the live site is down
+        if: failure() && matrix.site.name == 'live'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Live site check failed"
+          open=$(gh issue list --state open --search "$title in:title" --json number --jq length)
+          if [ "$open" = "0" ]; then
+            gh issue create --title "$title" --label monitoring \
+              --body "The hourly live checks failed. Details: $RUN_URL"
+          fi

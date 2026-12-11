@@ -3,7 +3,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Stars } from "@/components/stars";
 import { formatMinutes } from "@/lib/format";
+import { ratingsLabel } from "@/lib/ratings";
 import type { RecipeSummary } from "@/lib/recipes/recipes";
 
 export function RecipeCard({
@@ -44,6 +46,14 @@ export function RecipeCard({
           {showAuthor && <>by {recipe.authorName} · </>}
           {recipe.tribeName}
           {time && <> · {time}</>}
+        </p>
+        <div className="mt-1 flex items-center gap-2">
+          <Stars value={recipe.averageRating} />
+        </div>
+        <p className="text-xs text-muted">
+          {recipe.ratingCount > 0
+            ? ratingsLabel(recipe.ratingCount)
+            : "No ratings yet"}
         </p>
       </div>
     </Link>

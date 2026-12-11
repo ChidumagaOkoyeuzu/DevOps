@@ -6,6 +6,7 @@
 import type { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { totalMinutes, type IngredientLine } from "@/lib/format";
+import { averageStars } from "@/lib/ratings";
 
 // What a recipe card needs
 export type RecipeSummary = {
@@ -19,6 +20,9 @@ export type RecipeSummary = {
   totalMinutes: number | null;
   isPublic: boolean;
   createdAt: Date;
+  averageRating: number | null;
+  ratingCount: number;
+  likeCount: number;
 };
 
 // The columns a card needs, shared by every list of recipes
@@ -42,6 +46,8 @@ export const SUMMARY_SELECT = {
     take: 1,
     select: { url: true },
   },
+  ratings: { select: { stars: true } },
+  _count: { select: { likes: true } },
 } satisfies Prisma.RecipeSelect;
 
 type SummaryRow = {
@@ -58,6 +64,8 @@ type SummaryRow = {
     lastName?: string | null;
   };
   photos: { url: string }[];
+  ratings?: { stars: number }[];
+  _count?: { likes: number };
 };
 
 // "Amara Okafor", falling back to the username
@@ -76,6 +84,8 @@ export function displayName(person: {
 
 // Turns a database row into card data
 export function toSummary(row: SummaryRow): RecipeSummary {
+  const stars = (row.ratings ?? []).map((rating) => rating.stars);
+
   return {
     id: row.id,
     title: row.title,
@@ -87,6 +97,9 @@ export function toSummary(row: SummaryRow): RecipeSummary {
     totalMinutes: totalMinutes(row.prepMinutes, row.cookMinutes),
     isPublic: row.isPublic ?? true,
     createdAt: row.createdAt ?? new Date(0),
+    averageRating: averageStars(stars),
+    ratingCount: stars.length,
+    likeCount: row._count?.likes ?? 0,
   };
 }
 
@@ -110,6 +123,17 @@ export async function getPublicRecipes(): Promise<RecipeSummary[]> {
   return getRecipeSummaries({ isPublic: true });
 }
 
+export type RecipeComment = {
+  id: string;
+  body: string;
+  createdAt: Date;
+  edited: boolean;
+  authorName: string;
+  authorUsername: string | null;
+  authorImage: string | null;
+  isOwn: boolean;
+};
+
 // Everything the recipe page shows
 export type RecipeDetail = {
   id: string;
@@ -129,6 +153,13 @@ export type RecipeDetail = {
   ingredients: IngredientLine[];
   steps: string[];
   dietary: string[];
+  averageRating: number | null;
+  ratingCount: number;
+  viewerStars: number | null;
+  likeCount: number;
+  viewerLiked: boolean; // the viewer has liked it
+  viewerSaved: boolean; // the viewer has saved it to My kitchen
+  comments: RecipeComment[]; // newest first
 };
 
 // Public recipes are for everyone; private ones only for the person who wrote them
@@ -139,11 +170,16 @@ export function canView(
   return recipe.isPublic || recipe.authorId === viewerId;
 }
 
+// A viewer id that matches nobody, for guests
+const NOBODY = "__guest__";
+
 // One recipe, or null if it doesn't exist or this viewer isn't allowed to see it
 export async function getRecipeForViewer(
   id: string,
   viewerId: string | null,
 ): Promise<RecipeDetail | null> {
+  const viewer = viewerId ?? NOBODY;
+
   const recipe = await prisma.recipe.findUnique({
     where: { id },
     include: {
@@ -166,6 +202,33 @@ export async function getRecipeForViewer(
       steps: {
         orderBy: { position: "asc" },
       },
+      ratings: { select: { stars: true, userId: true } },
+      // Only this viewer's like and save, to know if the buttons are on
+      likes: {
+        where: { userId: viewer },
+        select: { userId: true },
+      },
+      favourites: {
+        where: { userId: viewer },
+        select: { userId: true },
+      },
+      comments: {
+        orderBy: { createdAt: "desc" },
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true,
+              firstName: true,
+              lastName: true,
+              image: true,
+            },
+          },
+        },
+      },
+      _count: {
+        select: { likes: true },
+      },
     },
   });
 
@@ -173,6 +236,8 @@ export async function getRecipeForViewer(
   if (!recipe || !canView(recipe, viewerId)) {
     return null;
   }
+
+  const ratings = recipe.ratings ?? [];
 
   return {
     id: recipe.id,
@@ -203,6 +268,26 @@ export async function getRecipeForViewer(
 
     // Return cleaned dietary labels
     dietary: recipe.dietary ?? [],
+
+    averageRating: averageStars(ratings.map((rating) => rating.stars)),
+    ratingCount: ratings.length,
+    viewerStars:
+      ratings.find((rating) => rating.userId === viewerId)?.stars ?? null,
+
+    likeCount: recipe._count?.likes ?? 0,
+    viewerLiked: (recipe.likes ?? []).length > 0,
+    viewerSaved: (recipe.favourites ?? []).length > 0,
+    comments: (recipe.comments ?? []).map((comment) => ({
+      id: comment.id,
+      body: comment.body,
+      createdAt: comment.createdAt,
+      // Saved more than a second after it was written means it was edited
+      edited: comment.updatedAt.getTime() - comment.createdAt.getTime() > 1000,
+      authorName: displayName(comment.user),
+      authorUsername: comment.user.username,
+      authorImage: comment.user.image,
+      isOwn: comment.user.id === viewerId,
+    })),
   };
 }
 

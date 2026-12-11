@@ -8,13 +8,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
+import { ThumbsUpIcon } from "@/components/icons";
 import { SearchBox } from "@/components/search-box";
+import { Stars } from "@/components/stars";
 import { formatIngredient, formatMinutes } from "@/lib/format";
+import { ratingsLabel } from "@/lib/ratings";
 import { dietaryLabel } from "@/lib/recipes/dietary";
 import { getRecipeForViewer, getRecipeTabTitle } from "@/lib/recipes/recipes";
 import { getCurrentUser } from "@/lib/session";
+import { timeAgo } from "@/lib/time";
 import { inUnits } from "@/lib/units";
+import { CommentForm, OwnComment } from "./comments";
 import { OwnerActions } from "./owner-actions";
+import { RateStars, SaveAndLike } from "./recipe-actions";
 
 export async function generateMetadata({
   params,
@@ -49,9 +55,10 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
     },
   ].filter((fact) => fact.value);
   const units = viewer?.units ?? "metric";
+  const logInHref = `/log-in?next=${encodeURIComponent(`/recipes/${id}`)}`;
 
   return (
-    <article className="mx-auto w-full max-w-5xl px-4 py-10">
+    <main className="mx-auto w-full max-w-5xl px-4 py-10">
       <div className="mx-auto max-w-md">
         <SearchBox showLabel />
       </div>
@@ -63,10 +70,26 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
             {recipe.title}
           </h1>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <Stars value={recipe.averageRating} />
+            <span>
+              {recipe.averageRating ?? "No ratings yet"}
+              {recipe.ratingCount > 0 && (
+                <> | {ratingsLabel(recipe.ratingCount)}</>
+              )}
+            </span>
             {!recipe.isPublic && (
               <span className="ml-2 bg-footer px-3 py-1 font-semibold text-white">
                 Private: only you can see this
               </span>
+            )}
+          </div>
+          <div className="mt-2">
+            {viewer ? (
+              <RateStars recipeId={recipe.id} current={recipe.viewerStars} />
+            ) : (
+              <Link href={logInHref} className="text-xs underline">
+                Log in to rate this recipe
+              </Link>
             )}
           </div>
         </div>
@@ -89,6 +112,33 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
           )}
         </div>
         <aside className="flex flex-col gap-5">
+          {viewer ? (
+            <SaveAndLike
+              recipeId={recipe.id}
+              saved={recipe.viewerSaved}
+              liked={recipe.viewerLiked}
+              likeCount={recipe.likeCount}
+            />
+          ) : (
+            // Guests see the same two buttons; they lead to log in
+            <div className="flex flex-col gap-3">
+              <Link
+                href={logInHref}
+                title="Log in to save recipes"
+                className="inline-flex h-10 items-center justify-center gap-2 border border-primary text-sm font-semibold"
+              >
+                <span aria-hidden="true">+</span> Save
+              </Link>
+              <Link
+                href={logInHref}
+                title="Log in to like recipes"
+                aria-label={`Like (${recipe.likeCount} likes). Log in first`}
+                className="inline-flex h-10 items-center justify-center gap-2 border border-primary text-sm font-semibold"
+              >
+                <ThumbsUpIcon /> Like · {recipe.likeCount}
+              </Link>
+            </div>
+          )}
           <dl className="flex flex-col gap-4">
             {facts.map((fact) => (
               <div key={fact.label}>
@@ -144,7 +194,18 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
       <p className="mt-6 flex items-center gap-3 text-sm">
         <Avatar name={recipe.authorName} image={recipe.authorImage} size={44} />
         <span>
-          By <span className="font-semibold">{recipe.authorName}</span> ·{" "}
+          By{" "}
+          {recipe.authorUsername ? (
+            <Link
+              href={`/cooks/${recipe.authorUsername}`}
+              className="font-semibold underline underline-offset-2"
+            >
+              {recipe.authorName}
+            </Link>
+          ) : (
+            recipe.authorName
+          )}{" "}
+          ·{" "}
           <Link
             href={`/tribes/${recipe.tribeSlug}`}
             className="underline underline-offset-2"
@@ -201,7 +262,66 @@ async function Recipe({ params }: { params: Promise<{ id: string }> }) {
           </ol>
         </section>
       </div>
-    </article>
+
+      {/* Comments */}
+      <section
+        id="comments"
+        aria-labelledby="comments-heading"
+        className="mt-14 max-w-3xl scroll-mt-20"
+      >
+        <h2 id="comments-heading" className="text-2xl text-ink-strong">
+          Comments{" "}
+          <span className="font-sans text-xs font-normal text-muted">
+            {recipe.comments.length}{" "}
+            {recipe.comments.length === 1 ? "comment" : "comments"}
+          </span>
+        </h2>
+        {viewer ? (
+          <CommentForm
+            recipeId={recipe.id}
+            viewerName={viewer.firstName}
+            viewerImage={viewer.image}
+          />
+        ) : (
+          <p className="mt-4 text-sm">
+            <Link href={logInHref} className="text-brand underline">
+              Log in
+            </Link>{" "}
+            to join the conversation.
+          </p>
+        )}
+        <ul className="mt-6 divide-y divide-line border-t border-line">
+          {recipe.comments.map((comment) => (
+            <li key={comment.id} className="flex gap-3 py-4">
+              <Avatar
+                name={comment.authorName}
+                image={comment.authorImage}
+                size={32}
+              />
+              <div className="flex-1">
+                <p className="text-xs">
+                  <span className="font-semibold">
+                    {comment.authorName}
+                    {comment.isOwn && " (you)"}
+                  </span>{" "}
+                  <span className="text-muted">
+                    {timeAgo(comment.createdAt)}
+                    {comment.edited && " · edited"}
+                  </span>
+                </p>
+                {comment.isOwn ? (
+                  <OwnComment id={comment.id} body={comment.body} />
+                ) : (
+                  <p className="mt-1 text-sm whitespace-pre-line">
+                    {comment.body}
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
   );
 }
 

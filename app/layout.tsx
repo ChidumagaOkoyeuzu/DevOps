@@ -1,6 +1,8 @@
 // Copyright 2026 Naija Kitchen team
 // Licensed under the Apache License, Version 2.0 (see LICENSE)
 
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import { Bitter, Lexend } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
@@ -34,6 +36,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         <div className="flex flex-1 flex-col">{children}</div>
         <SiteFooter />
+        {/* Visits and page speed from real visitors, shown in Vercel.
+            They only send data on Vercel; on your laptop they do nothing. */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

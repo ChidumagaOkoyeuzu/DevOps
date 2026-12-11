@@ -27,6 +27,7 @@ export default defineConfig({
         "lib/auth.ts",
         "lib/auth-client.ts",
         "prisma/seed.ts",
+        "prisma/seed-community.ts",
       ],
       reporter: ["text", "html", "json-summary"],
       thresholds: { lines: 70, functions: 70, branches: 70, statements: 70 },

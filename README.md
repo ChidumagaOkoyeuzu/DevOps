@@ -27,6 +27,7 @@ Built by Nathan, Chidumaga, Frank and Vic for COM619 DevOps at Solent University
 - Create, edit and delete own recipes, with ingredients, steps and photos
 - Make a recipe public or private
 - Like and favourite recipes
+- Rate recipes from 1 to 5 stars
 - Add, edit and delete own comments
 
 **Our extras**
@@ -34,7 +35,7 @@ Built by Nathan, Chidumaga, Frank and Vic for COM619 DevOps at Solent University
 - A page for each tribe
 - Starter recipes loaded in, so the site isn't empty
 
-**Left out on purpose (future work):** ratings, following/feed, meal planner, admin dashboard, password reset, social login.
+**Left out on purpose (future work):** following/feed, meal planner, admin dashboard, password reset, social login.
 
 ## Running it locally
 
@@ -68,6 +69,17 @@ You need Node.js 20 or newer, and access to our Neon project.
 
 Never commit `.env`. It holds your database password.
 
+## Running the tests
+
+| Command | What it tests |
+|---|---|
+| `npm test` | Unit tests (no database needed) |
+| `npm run test:coverage` | The same, with the coverage report (must stay at 70% or more) |
+| `npm run test:integration` | Server code against a real database. Only runs against a database on your own computer (`localhost`), because it empties it |
+| `npm run test:e2e` | A real browser clicking through the built app, plus automatic accessibility checks (axe). Run `npx playwright install chromium` once, then `npm run build` before each run. It uses the database in your `.env` and adds test accounts to it |
+
+CI runs all four on every pull request.
+
 ## Environments
 
 | Environment | Branch | Address | Database (Neon branch) |
@@ -77,7 +89,32 @@ Never commit `.env`. It holds your database password.
 | PR preview | any PR | link posted on the PR by Vercel | `staging` |
 
 Settings for live and staging are stored in Vercel, never in the repo.
-New migrations are applied with `npx prisma migrate deploy` (automatic from the Auto deploy card).
+After a merge, CI applies new database migrations to staging (`develop`) or live (`main`) by itself.
+
+## Releasing and rolling back
+
+The live site only updates when the tests pass:
+
+1. A release PR from `develop` into `main` needs green checks and an approval before it can merge.
+2. Merging starts the checks again on `main`, and Vercel builds the new version at the same time.
+3. Vercel's **Deployment Checks** hold the new version back until "Lint, format and build", "Integration tests (real database)" and "End-to-end tests (browser)" pass on that commit. If one fails, the old version stays live.
+4. Once they pass, Vercel switches the live address to the new version.
+
+**If a release breaks the live site:**
+
+1. Vercel → the `naija-kitchen` project → **Deployments**, find the previous production deployment (marked *Production* or *Current* before) → **⋯** → **Instant Rollback**. The live address points back at it within seconds. No code changes.
+2. Then fix it properly: open a PR into `develop` that reverts or fixes the change (`git revert <commit>` for a whole PR), and release again. Vercel keeps the rolled-back version live until a new release is promoted.
+3. Database changes are not rolled back automatically. If the bad release added a migration, the fix is a new migration that undoes it, never editing an old one.
+
+## Monitoring
+
+| What | Where |
+|---|---|
+| Live checks (every hour: API, response times, browser checks on live and staging) | [Actions → Live checks](https://github.com/ChidumagaOkoyeuzu/DevOps/actions/workflows/live-checks.yml) |
+| Alerts | An open issue titled "Live site check failed" on the board |
+| Visits | Vercel → `naija-kitchen` → **Analytics** |
+| Page speed from real visitors | Vercel → `naija-kitchen` → **Speed Insights** |
+| Logs (requests and our `lib/log.ts` events) | Vercel → `naija-kitchen` → **Logs** |
 
 ## Project docs
 
